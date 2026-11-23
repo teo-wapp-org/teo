@@ -10,8 +10,12 @@ export const metadata: Metadata = { title: "Crear cuenta" };
 
 const SIGNUP_CLOSED_MESSAGE = "El registro está cerrado por ahora";
 
-export default async function RegistroPage() {
+export default async function RegistroPage({ searchParams }: PageProps<"/registro">) {
+  const { next, email } = await searchParams;
+  const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  const invited = nextPath?.startsWith("/invitacion/") ?? false;
   const config = await getPublicConfig();
+  const loginHref = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login";
   if (!config.signup_enabled) {
     return (
       <div className="space-y-6">
@@ -32,7 +36,7 @@ export default async function RegistroPage() {
         </div>
         <p className="text-center text-sm text-muted-foreground">
           ¿Ya tienes cuenta?{" "}
-          <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">Inicia sesión</Link>
+          <Link href={loginHref} className="font-semibold text-foreground underline-offset-4 hover:underline">Inicia sesión</Link>
         </p>
       </div>
     );
@@ -43,17 +47,22 @@ export default async function RegistroPage() {
       <div>
         <h1 className="text-3xl font-bold">Crea tu cuenta</h1>
         <p className="mt-1 text-muted-foreground">
-          {days > 0 ? `${days === 1 ? "1 día" : `${days} días`} del plan Negocio gratis. Sin tarjeta.` : "Empieza en minutos. Sin tarjeta."}
+          {invited
+            ? "Crea tu cuenta para unirte al equipo que te invitó."
+            : days > 0
+              ? `${days === 1 ? "1 día" : `${days} días`} del plan Negocio gratis. Sin tarjeta.`
+              : "Empieza en minutos. Sin tarjeta."}
         </p>
       </div>
       <AuthForm action={signup} submitLabel="Crear cuenta">
+        {nextPath && <input type="hidden" name="next" value={nextPath} />}
         <div className="space-y-2">
           <Label htmlFor="full_name">Tu nombre</Label>
           <Input id="full_name" name="full_name" autoComplete="name" required className="h-11" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Correo</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" required className="h-11" />
+          <Input id="email" name="email" type="email" autoComplete="email" required className="h-11" defaultValue={typeof email === "string" ? email : undefined} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Contraseña</Label>
@@ -70,7 +79,7 @@ export default async function RegistroPage() {
       </AuthForm>
       <p className="text-center text-sm text-muted-foreground">
         ¿Ya tienes cuenta?{" "}
-        <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">Inicia sesión</Link>
+        <Link href={loginHref} className="font-semibold text-foreground underline-offset-4 hover:underline">Inicia sesión</Link>
       </p>
     </div>
   );

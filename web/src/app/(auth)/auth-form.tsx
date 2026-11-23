@@ -19,7 +19,7 @@ export function AuthForm({
     <form action={formAction} className="space-y-4" noValidate>
       {children}
       {state.error && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>
+        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">{state.error}</p>
       )}
       {state.message && (
         <p role="status" className="rounded-lg bg-cta/15 px-3 py-2 text-sm">{state.message}</p>

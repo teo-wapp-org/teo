@@ -433,3 +433,9 @@ import_map = "./functions/places/deno.json"
 enabled = true
 verify_jwt = true
 import_map = "./functions/whatsapp-connect/deno.json"
+
+# ── Invitaciones al equipo por correo (owner/admin vía RLS; key de Resend en Vault) ──
+[functions.team-invite]
+enabled = true
+verify_jwt = true
+import_map = "./functions/team-invite/deno.json"

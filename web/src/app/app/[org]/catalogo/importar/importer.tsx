@@ -229,7 +229,7 @@ export function Importer({ slug, remaining }: { slug: string; remaining: number 
           )}
         </div>
         {fileError && (
-          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">
             {fileError}
           </p>
         )}
@@ -261,7 +261,7 @@ export function Importer({ slug, remaining }: { slug: string; remaining: number 
               ))}
             </div>
             {mapErrors.length > 0 && (
-              <ul role="alert" className="space-y-1 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <ul role="alert" className="space-y-1 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">
                 {mapErrors.map((m) => (
                   <li key={m}>{m}</li>
                 ))}
@@ -339,7 +339,7 @@ export function Importer({ slug, remaining }: { slug: string; remaining: number 
                 <p className="text-sm text-muted-foreground">Tu plan te permite crear {remaining} productos más (los SKU que ya existen solo se actualizan).</p>
               )}
               {serverError && (
-                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">
                   {serverError}
                 </p>
               )}

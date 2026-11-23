@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/site";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/", request.url), { status: 303 });
+  const form = await request.formData().catch(() => null);
+  const next = safeNext(form?.get("next"), "/");
+  return NextResponse.redirect(new URL(next, request.url), { status: 303 });
 }

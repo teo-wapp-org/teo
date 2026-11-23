@@ -4,6 +4,7 @@ import { Section } from "@/components/forms/fields";
 import { getPlatformConfig } from "@/lib/admin/server";
 import { requirePlatformAdmin } from "@/lib/auth";
 import { EmailForm } from "../forms";
+import { AuthEmailsPanel } from "./auth-emails";
 
 export default async function AdminConfigEmailPage() {
   const role = await requirePlatformAdmin();
@@ -21,6 +22,17 @@ export default async function AdminConfigEmailPage() {
           canEdit={canEdit}
         />
         <TestConnection target="resend" label="Probar" disabled={!canEdit || !secrets.resend_api_key} />
+      </Section>
+      <Section
+        title="Correos de la cuenta (Auth)"
+        description="Confirmación de registro, recuperación de contraseña y cambio de correo. Las plantillas usan enlaces que funcionan aunque el correo se abra en otro dispositivo."
+      >
+        <AuthEmailsPanel
+          canEdit={canEdit}
+          hasToken={!!secrets.supabase_management_token}
+          hasResend={!!secrets.resend_api_key}
+          hasSender={!!settings.email?.from_email}
+        />
       </Section>
     </div>
   );

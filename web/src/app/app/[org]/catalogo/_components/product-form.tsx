@@ -533,7 +533,7 @@ export function ProductForm({ slug, orgId, mode, initial, categories: initialCat
       </fieldset>
 
       {errors.form && (
-        <div role="alert" className="flex flex-col gap-2 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
+        <div role="alert" className="flex flex-col gap-2 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>{errors.form}</span>
           {limitReached && (
             <Link href={`/app/${slug}/configuracion`} className={cn(buttonVariants({ variant: "cta" }), "h-8 px-3")}>

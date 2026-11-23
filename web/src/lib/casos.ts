@@ -1,3 +1,4 @@
+import { CASE_STATUS } from "./case-status";
 /**
  * Lógica pura del tablero de casos (cliente y servidor). FICHA §6.
  * Las transiciones replican `public.case_transition_allowed` para validar en la UI antes de llamar
@@ -49,19 +50,8 @@ export const TYPE_LABEL: Record<CaseType, string> = {
   reclamo: "Reclamo",
 };
 
-/** Clases de color por estado (punto y chip). Nunca verde como texto sobre claro. */
-export const STATUS_DOT: Record<CaseStatus, string> = {
-  nuevo: "bg-cta/50",
-  en_conversacion: "bg-chart-3",
-  cotizacion: "bg-warning/60",
-  esperando_pago: "bg-warning",
-  pago_por_confirmar: "bg-info",
-  confirmado: "bg-cta",
-  requiere_atencion: "bg-destructive",
-  cerrado_ganado: "bg-muted-foreground",
-  cerrado_perdido: "bg-muted-foreground",
-  resuelto: "bg-muted-foreground",
-};
+/** Punto de color por estado: misma fuente que los chips (lib/case-status.ts). */
+export const STATUS_DOT = Object.fromEntries(Object.entries(CASE_STATUS).map(([k, v]) => [k, v.dot])) as Record<CaseStatus, string>;
 
 export type ColumnId = Exclude<CaseStatus, "cerrado_ganado" | "cerrado_perdido" | "resuelto"> | "cerrado";
 

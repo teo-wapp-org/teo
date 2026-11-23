@@ -13,7 +13,7 @@ const STATUS_STYLE: Record<WaAccountStatus, string> = {
   conectado: "bg-success/15 text-foreground",
   pendiente: "bg-warning/25 text-foreground",
   desconectado: "bg-muted text-muted-foreground",
-  error: "bg-destructive/10 text-destructive",
+  error: "bg-destructive/10 text-destructive-foreground",
 };
 
 /** Inicio de la ventana de 24 h de Meta (por request). */

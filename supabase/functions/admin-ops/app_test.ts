@@ -170,7 +170,7 @@ Deno.test("admin-ops: auth-config GET y PATCH contra la API de administración (
       }),
   });
   const g = await (await s.req("GET", "/auth-config")).json();
-  assertEquals(g, { ok: true, disable_signup: false, mailer_autoconfirm: true, site_url: "https://teo.app" });
+  assertEquals(g, { ok: true, disable_signup: false, mailer_autoconfirm: true, site_url: "https://teo.app", smtp_configured: false, smtp_host: null, templates_es: false, email_rate_limit: null });
   assertEquals(s.calls[0].url, "https://api.supabase.com/v1/projects/abcdref/config/auth");
   assertEquals(s.calls[0].headers.authorization, "Bearer sbp_prueba123");
   assertEquals(s.audits.length, 0); // lectura: no se audita
@@ -183,6 +183,47 @@ Deno.test("admin-ops: auth-config GET y PATCH contra la API de administración (
 
   assertEquals((await s.req("POST", "/auth-config", {})).status, 400);
   assertEquals((await s.req("POST", "/auth-config", { site_url: "x" })).status, 400);
+});
+
+Deno.test("admin-ops: auth-emails aplica plantillas en español y SMTP de Resend", async () => {
+  const s = setup({
+    secrets: { supabase_management_token: "sbp_prueba123", resend_api_key: "re_prueba_abcdefghijk" },
+    settings: { email: { from_name: "Teo", from_email: "hola@teo.app" } },
+    respond: (c) => Response.json(c.method === "PATCH" ? { ...JSON.parse(c.body!), smtp_pass: undefined } : {}),
+  });
+  const r = await (await s.req("POST", "/auth-emails", { templates: true, smtp: true })).json();
+  assertEquals(r.ok, true);
+  assertEquals(r.templates_es, true);
+  assertEquals(r.smtp_configured, true);
+  const body = JSON.parse(s.calls[0].body!);
+  assertEquals(body.mailer_subjects_recovery, "Crea una nueva contraseña para Teo");
+  assertStringIncludes(body.mailer_templates_recovery_content, "token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/restablecer");
+  assertStringIncludes(body.mailer_templates_confirmation_content, "type=signup");
+  assertEquals(body.smtp_host, "smtp.resend.com");
+  assertEquals(body.smtp_user, "resend");
+  assertEquals(body.smtp_pass, "re_prueba_abcdefghijk");
+  assertEquals(body.smtp_admin_email, "hola@teo.app");
+  assertEquals(body.rate_limit_email_sent, 100);
+  assertEquals(s.audits[0], { action: "platform.auth_emails", target: "auth", metadata: { templates: true, smtp: true } });
+});
+
+Deno.test("admin-ops: auth-emails con SMTP exige key de Resend y remitente", async () => {
+  const sinKey = setup({ secrets: { supabase_management_token: "sbp_prueba123" }, settings: { email: { from_email: "hola@teo.app" } } });
+  assertEquals((await (await sinKey.req("POST", "/auth-emails", { smtp: true })).json()).ok, false);
+  const sinFrom = setup({ secrets: { supabase_management_token: "sbp_prueba123", resend_api_key: "re_prueba_abcdefghijk" } });
+  assertEquals((await (await sinFrom.req("POST", "/auth-emails", { smtp: true })).json()).ok, false);
+  assertEquals(sinFrom.calls.length, 0);
+  // solo plantillas no necesita Resend
+  const soloPlantillas = setup({ secrets: { supabase_management_token: "sbp_prueba123" }, respond: (c) => Response.json(JSON.parse(c.body!)) });
+  const r = await (await soloPlantillas.req("POST", "/auth-emails", { templates: true })).json();
+  assertEquals(r.templates_es, true);
+  assert(!("smtp_host" in JSON.parse(soloPlantillas.calls[0].body!)));
+  assertEquals((await soloPlantillas.req("POST", "/auth-emails", {})).status, 400);
+});
+
+Deno.test("admin-ops: auth-emails solo superadmin", async () => {
+  const s = setup({ superadmin: false, secrets: { supabase_management_token: "sbp_prueba123" } });
+  assertEquals((await s.req("POST", "/auth-emails", { templates: true })).status, 403);
 });
 
 Deno.test("scrub: oculta keys conocidas", () => {

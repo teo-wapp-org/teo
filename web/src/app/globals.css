@@ -14,8 +14,12 @@
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -67,7 +71,7 @@
   --secondary: #D9D6FF;           /* Lila de Acento */
   --secondary-foreground: #0B1F3A;
   --muted: #EEF2F8;
-  --muted-foreground: #64748B;    /* Gris Interfaz */
+  --muted-foreground: #586679;    /* Gris Interfaz (#64748B) oscurecido para AA sobre Blanco Nube y muted */
   --accent: #EEF2F8;
   --accent-foreground: #0B1F3A;
   --destructive: #DC2626;
@@ -78,9 +82,16 @@
   --navy-foreground: #F5F8FC;
   --cta: #00D97E;                 /* Verde Inteligente: solo fondo, nunca texto sobre claro */
   --cta-foreground: #0B1F3A;
+  /* Semánticos (FICHA §3): el color base es para fondos, puntos y barras; *-foreground es el
+     tono seguro para texto e íconos sobre fondo claro o sobre su propio tinte (AA ≥ 4.5:1,
+     validado en src/lib/theme-contrast.test.ts). */
   --warning: #F59E0B;
+  --warning-foreground: #92400E;
   --info: #3B82F6;
+  --info-foreground: #1D4ED8;
   --success: #00D97E;
+  --success-foreground: #065F46;
+  --destructive-foreground: #991B1B;
   --chart-1: #00D97E;
   --chart-2: #0B1F3A;
   --chart-3: #8B85F0;
@@ -122,8 +133,12 @@
   --cta: #00D97E;
   --cta-foreground: #0B1F3A;
   --warning: #FBBF24;
+  --warning-foreground: #FCD34D;
   --info: #60A5FA;
+  --info-foreground: #93C5FD;
   --success: #00D97E;
+  --success-foreground: #34D399;
+  --destructive-foreground: #FCA5A5;
   --chart-1: #00D97E;
   --chart-2: #F5F8FC;
   --chart-3: #A5A0FF;

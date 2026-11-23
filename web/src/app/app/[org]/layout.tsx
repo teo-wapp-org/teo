@@ -46,7 +46,7 @@ export default async function OrgLayout({ children, params }: LayoutProps<"/app/
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileShell homeHref={base} title={org.name} items={items} top={switcher} footer={userMenu} />
         {impersonating && (
-          <div role="status" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-warning px-4 py-2 text-center text-sm font-semibold text-primary">
+          <div role="status" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-warning px-4 py-2 text-center text-sm font-semibold text-navy">
             <Eye className="size-4" aria-hidden /> Estás viendo “{org.name}” como equipo Teo (solo lectura).
             <Link href="/admin" className="underline">Volver al admin</Link>
           </div>

@@ -70,7 +70,7 @@ export function AiForm({ initial, canEdit, hasKey }: { initial: AiSettings; canE
               description="Si lo apagas, Teo deja de responder en TODOS los comercios (solo sugiere respuestas)."
             />
             {!enabled && (
-              <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 Con el interruptor apagado ningún cliente recibe respuestas automáticas. Úsalo solo ante una emergencia.
               </p>

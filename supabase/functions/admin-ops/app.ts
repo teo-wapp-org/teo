@@ -7,6 +7,9 @@
 //   POST /admin-ops/test/resend          → { ok, detail, latency_ms }  GET /domains
 //   GET  /admin-ops/auth-config          → { ok, disable_signup, mailer_autoconfirm, site_url } | { ok:false, detail }
 //   POST /admin-ops/auth-config  { disable_signup?, mailer_autoconfirm? } → estado aplicado | { ok:false, detail }
+//   POST /admin-ops/auth-emails  { templates?, smtp? } → estado aplicado | { ok:false, detail }
+//        templates: plantillas de Auth en español (_shared/email/auth-templates.ts)
+//        smtp: Auth envía con Resend (smtp.resend.com, remitente de email.*) y sube el límite de correos/hora
 //
 // Autorización: el JWT del llamador debe ser de un superadmin (RPC is_superadmin con SU token).
 // Config y secretos se leen con service role y sin caché (justo después de guardarlos en /admin).
@@ -15,6 +18,7 @@ import { Hono } from "@hono/hono";
 import { cors } from "@hono/hono/cors";
 import { z } from "zod";
 import { ConfigStore, projectRef, type RpcClient, type SecretName } from "../_shared/config.ts";
+import { AUTH_TEMPLATES, authTemplatePatch } from "../_shared/email/auth-templates.ts";
 import { graphBase } from "../_shared/whatsapp/constants.ts";
 
 export type AdminOpsDeps = {
@@ -38,6 +42,14 @@ const authConfigBody = z.object({
   disable_signup: z.boolean().optional(),
   mailer_autoconfirm: z.boolean().optional(),
 }).strict().refine((b) => b.disable_signup !== undefined || b.mailer_autoconfirm !== undefined, "vacío");
+
+const authEmailsBody = z.object({
+  templates: z.boolean().optional(),
+  smtp: z.boolean().optional(),
+}).strict().refine((b) => b.templates || b.smtp, "vacío");
+
+/** Correos por hora que permite Auth cuando usa SMTP propio (con el SMTP de Supabase el tope es fijo). */
+export const SMTP_EMAIL_RATE_LIMIT = 100;
 
 /** Quita secretos (y patrones de keys conocidos) de un texto que vuelve al panel. */
 export function scrub(text: string, ...secrets: (string | null | undefined)[]): string {
@@ -186,6 +198,10 @@ export function createAdminOpsApp(deps: AdminOpsDeps) {
     disable_signup: Boolean(b.disable_signup),
     mailer_autoconfirm: Boolean(b.mailer_autoconfirm),
     site_url: typeof b.site_url === "string" ? b.site_url : null,
+    smtp_configured: typeof b.smtp_host === "string" && b.smtp_host.length > 0,
+    smtp_host: typeof b.smtp_host === "string" ? b.smtp_host : null,
+    templates_es: b.mailer_subjects_recovery === AUTH_TEMPLATES.recovery.subject,
+    email_rate_limit: typeof b.rate_limit_email_sent === "number" ? b.rate_limit_email_sent : null,
   });
 
   const management = async () => {
@@ -220,6 +236,44 @@ export function createAdminOpsApp(deps: AdminOpsDeps) {
     if (!res.ok) return c.json({ ok: false, detail: scrub(`Supabase respondió ${res.status}: ${errMessage(body, res.status)}`, m.token) });
     const state = authState(body);
     await audit(c.get("udb"), "platform.auth_config", "auth", { requested: parsed.data, applied: { disable_signup: state.disable_signup, mailer_autoconfirm: state.mailer_autoconfirm } });
+    return c.json(state);
+  });
+
+  app.post("/auth-emails", async (c) => {
+    const parsed = authEmailsBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "entrada_invalida" }, 400);
+    const m = await management();
+    if ("error" in m) return c.json({ ok: false, detail: m.error });
+
+    const patch: Record<string, unknown> = {};
+    if (parsed.data.templates) Object.assign(patch, authTemplatePatch());
+    let resendKey: string | null = null;
+    if (parsed.data.smtp) {
+      const cfg = await config();
+      resendKey = await secret("resend_api_key");
+      if (!resendKey) return c.json({ ok: false, detail: "Primero guarda la API key de Resend." });
+      if (!cfg.email.fromEmail) return c.json({ ok: false, detail: "Primero guarda el correo del remitente (de un dominio verificado en Resend)." });
+      Object.assign(patch, {
+        smtp_host: "smtp.resend.com",
+        smtp_port: "465",
+        smtp_user: "resend",
+        smtp_pass: resendKey,
+        smtp_admin_email: cfg.email.fromEmail,
+        smtp_sender_name: cfg.email.fromName,
+        smtp_max_frequency: 30,
+        rate_limit_email_sent: SMTP_EMAIL_RATE_LIMIT,
+      });
+    }
+    const res = await f(m.url, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${m.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const body = await readJson(res);
+    if (!res.ok) return c.json({ ok: false, detail: scrub(`Supabase respondió ${res.status}: ${errMessage(body, res.status)}`, m.token, resendKey) });
+    const state = authState(body);
+    await audit(c.get("udb"), "platform.auth_emails", "auth", { templates: !!parsed.data.templates, smtp: !!parsed.data.smtp });
     return c.json(state);
   });
 

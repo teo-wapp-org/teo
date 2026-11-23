@@ -197,14 +197,10 @@ test("equipo: invitar por email (con y sin cuenta)", async ({ ownerPage: page, o
   await page.goto(`/app/${owner.orgSlug}/configuracion/equipo`);
   await expect(page.getByRole("list", { name: "Miembros del equipo" }).getByText(owner.email)).toBeVisible();
 
-  await page.getByLabel("Correo").fill("qa+e2e-no-existe-xyz@teo.test");
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "/registro" }).first()).toBeVisible();
-
   await page.getByLabel("Correo").fill(colega.email.toUpperCase());
   await page.getByLabel("Rol", { exact: true }).selectOption("admin");
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
-  await expect(page.getByText(`Agregamos a ${colega.email} a tu equipo.`)).toBeVisible();
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
+  await expect(page.getByText(`${colega.email} ya tenía cuenta en Teo: lo agregamos a tu equipo.`)).toBeVisible();
   const row = page.getByRole("list", { name: "Miembros del equipo" }).getByRole("listitem").filter({ hasText: colega.email });
   await expect(row).toBeVisible();
   await expect(row.getByRole("combobox")).toHaveValue("admin");

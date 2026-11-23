@@ -27,7 +27,7 @@ export function ManualConnectForm({ slug, defaultPhoneNumberId, defaultWabaId }:
         <Input id="access_token" name="access_token" type="password" required minLength={20} autoComplete="off" spellCheck={false} placeholder="EAAG…" />
         <p className="text-xs text-muted-foreground">Se guarda cifrado en la bóveda de Teo y no se vuelve a mostrar.</p>
       </div>
-      {state.error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
+      {state.error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">{state.error}</p>}
       {state.warning && <p role="status" className="rounded-lg bg-warning/20 px-3 py-2 text-sm">{state.warning}</p>}
       {state.ok && !state.warning && <p role="status" className="rounded-lg bg-success/15 px-3 py-2 text-sm">¡Listo! Tu número quedó conectado.</p>}
       <Button type="submit" disabled={pending}>

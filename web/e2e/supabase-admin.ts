@@ -21,9 +21,9 @@ export const qaEmail = (tag: string) => `${QA_PREFIX}${tag}-r${RUN_ID()}-${Date.
 export type QaUser = { id: string; email: string; password: string; orgId?: string; orgSlug?: string };
 
 /** Crea un usuario confirmado; opcionalmente con comercio propio y/o rol de plataforma. */
-export async function createQaUser(opts: { tag: string; withOrg?: string; platformRole?: "superadmin" | "soporte" }): Promise<QaUser> {
+export async function createQaUser(opts: { tag: string; withOrg?: string; platformRole?: "superadmin" | "soporte"; email?: string }): Promise<QaUser> {
   const admin = adminClient();
-  const email = qaEmail(opts.tag);
+  const email = opts.email ?? qaEmail(opts.tag);
   const password = `Qa-${crypto.randomUUID()}`;
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: `QA ${opts.tag}` } });
   if (error) throw error;
@@ -231,4 +231,11 @@ export async function seedOperacion(orgId: string): Promise<OperacionSeed> {
   ]);
 
   return { nuevo, conversacion, esperando, porConfirmar, atencion, cerrado, paymentId: pay.id };
+}
+
+/** Enlace de recuperación de contraseña (sin enviar correo): token_hash para /auth/callback. */
+export async function recoveryTokenHash(email: string): Promise<string> {
+  const { data, error } = await adminClient().auth.admin.generateLink({ type: "recovery", email });
+  if (error) throw error;
+  return data.properties.hashed_token;
 }

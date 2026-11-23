@@ -102,7 +102,7 @@ export default async function ClientePage({ params }: PageProps<"/app/[org]/clie
               <ul className="divide-y divide-border text-sm">
                 {orderRows.map((o) => (
                   <li key={o.id} className="flex flex-wrap items-center gap-2 px-1 py-2">
-                    <span className={cn("rounded-full px-2 py-px text-xs font-semibold", o.status === "pagado" ? "bg-cta/25" : o.status === "cancelado" ? "bg-destructive/10 text-destructive" : "bg-muted")}>
+                    <span className={cn("rounded-full px-2 py-px text-xs font-semibold", o.status === "pagado" ? "bg-cta/25" : o.status === "cancelado" ? "bg-destructive/10 text-destructive-foreground" : "bg-muted")}>
                       {ORDER_STATUS[o.status] ?? o.status}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ") || "Sin ítems"}</span>

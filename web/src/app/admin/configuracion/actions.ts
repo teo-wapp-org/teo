@@ -62,7 +62,16 @@ export async function testIntegration(target: string): Promise<AdminOpsResult> {
   return invokeAdminOps(`test/${t.data}`);
 }
 
-export type AuthConfigState = { ok: boolean; detail?: string; disable_signup?: boolean; mailer_autoconfirm?: boolean };
+export type AuthConfigState = {
+  ok: boolean;
+  detail?: string;
+  disable_signup?: boolean;
+  mailer_autoconfirm?: boolean;
+  smtp_configured?: boolean;
+  smtp_host?: string | null;
+  templates_es?: boolean;
+  email_rate_limit?: number | null;
+};
 
 const toAuthState = (r: AdminOpsResult): AuthConfigState => {
   if (!r.ok && !(r.data && typeof r.data.disable_signup === "boolean")) return { ok: false, detail: r.detail };
@@ -72,6 +81,10 @@ const toAuthState = (r: AdminOpsResult): AuthConfigState => {
     detail: typeof d.detail === "string" ? d.detail : undefined,
     disable_signup: typeof d.disable_signup === "boolean" ? d.disable_signup : undefined,
     mailer_autoconfirm: typeof d.mailer_autoconfirm === "boolean" ? d.mailer_autoconfirm : undefined,
+    smtp_configured: typeof d.smtp_configured === "boolean" ? d.smtp_configured : undefined,
+    smtp_host: typeof d.smtp_host === "string" ? d.smtp_host : null,
+    templates_es: typeof d.templates_es === "boolean" ? d.templates_es : undefined,
+    email_rate_limit: typeof d.email_rate_limit === "number" ? d.email_rate_limit : null,
   };
 };
 
@@ -89,4 +102,15 @@ export async function applyAuthConfig(input: { disable_signup?: boolean; mailer_
   const parsed = AuthConfigSchema.safeParse(input);
   if (!parsed.success) return { ok: false, detail: "Datos inválidos." };
   return toAuthState(await invokeAdminOps("auth-config", { method: "POST", body: parsed.data }));
+}
+
+const AuthEmailsSchema = z.object({ templates: z.boolean().optional(), smtp: z.boolean().optional() }).refine((v) => v.templates || v.smtp);
+
+/** Plantillas de Auth en español y/o SMTP de Resend para los correos de Auth. */
+export async function applyAuthEmails(input: { templates?: boolean; smtp?: boolean }): Promise<AuthConfigState> {
+  const role = await requirePlatformAdmin();
+  if (role !== "superadmin") return { ok: false, detail: READ_ONLY_ERROR };
+  const parsed = AuthEmailsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, detail: "Datos inválidos." };
+  return toAuthState(await invokeAdminOps("auth-emails", { method: "POST", body: parsed.data }));
 }

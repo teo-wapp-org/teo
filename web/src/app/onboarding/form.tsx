@@ -30,7 +30,7 @@ export function OnboardingForm() {
           ))}
         </div>
       </fieldset>
-      {state.error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
+      {state.error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">{state.error}</p>}
       <Button type="submit" variant="cta" className="h-11 w-full text-base" disabled={pending}>
         {pending && <Loader2 className="animate-spin" data-icon="inline-start" />}
         Crear mi comercio

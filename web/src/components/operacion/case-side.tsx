@@ -209,7 +209,7 @@ function PaymentItem({ slug, p, orderTotal, readOnly }: { slug: string; p: Payme
   }
 
   const statusChip =
-    p.status === "pendiente" ? "bg-info/15 text-foreground" : p.status === "confirmado" ? "bg-cta/25 text-foreground" : "bg-destructive/10 text-destructive";
+    p.status === "pendiente" ? "bg-info/15 text-foreground" : p.status === "confirmado" ? "bg-cta/25 text-foreground" : "bg-destructive/10 text-destructive-foreground";
 
   return (
     <li className="space-y-2 rounded-lg border border-border p-2" data-testid="pago">

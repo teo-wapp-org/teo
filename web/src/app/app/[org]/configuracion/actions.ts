@@ -7,6 +7,7 @@ import { done, fail, zodFail, type ActionState } from "@/lib/action-state";
 import { getUser } from "@/lib/auth";
 import { getPlanLimits } from "@/lib/data/plan-limits";
 import { requireOrgEditor } from "@/lib/org-editor";
+import { createClient } from "@/lib/supabase/server";
 import { AgentSchema, BusinessSchema, InviteSchema, PaymentMethodSchema, paymentDetails, ROLES } from "@/lib/schemas/contexto";
 
 const GENERIC = "No pudimos guardar. Inténtalo de nuevo.";
@@ -136,25 +137,51 @@ export async function inviteMember(_: ActionState, fd: FormData): Promise<Action
   const { email, role } = parsed.data;
   if (role === "owner" && ed.role !== "owner") return fail("Solo un dueño puede agregar a otro dueño.", { role: "Elige Administrador u Operador" });
 
-  const { data, error } = await ed.supabase.rpc("add_member_by_email", { p_org: ed.org.id, p_email: email, p_role: role });
+  const { data, error } = await ed.supabase.rpc("invite_member", { p_org: ed.org.id, p_email: email, p_role: role });
   if (error) return fail(GENERIC);
-  switch (data) {
+  const r = data as { status: string; invitation_id?: string; token?: string };
+  revalidatePath(`/app/${ed.org.slug}/configuracion/equipo`);
+  switch (r.status) {
     case "added":
-      revalidatePath(`/app/${ed.org.slug}/configuracion/equipo`);
-      return done(`Agregamos a ${email} a tu equipo.`);
+      return done(`${email} ya tenía cuenta en Teo: lo agregamos a tu equipo.`);
+    case "invited": {
+      const sent = await sendInvitationEmail(ed.supabase, r.invitation_id!);
+      return done(sent ? `Le enviamos la invitación a ${email}.` : `Invitación creada. Copia el enlace y compártelo con ${email}.`, { id: r.invitation_id });
+    }
     case "already_member":
       return fail("Esa persona ya es parte de tu equipo.", { email: "Ya es parte de tu equipo" });
     case "limit_reached": {
       const limits = await getPlanLimits(ed.supabase, ed.org.id);
-      return fail(`Tu plan ${limits.planName} permite hasta ${limits.maxUsers} usuarios. Sube de plan para sumar más personas.`);
+      return fail(`Tu plan ${limits.planName} permite hasta ${limits.maxUsers} usuarios (contando invitaciones pendientes). Sube de plan para sumar más personas.`);
     }
-    case "not_found":
-      return fail("Ese correo aún no tiene cuenta en Teo. Pídele que cree su cuenta en /registro y vuelve a invitarlo.", {
-        email: "Pídele que cree su cuenta en /registro y vuelve a invitarlo",
-      });
     default:
       return fail(GENERIC);
   }
+}
+
+/** Envía el correo vía la Edge Function team-invite (Resend en Vault). false si no hay correo configurado. */
+async function sendInvitationEmail(supabase: Awaited<ReturnType<typeof createClient>>, invitationId: string) {
+  const { data, error } = await supabase.functions.invoke<{ ok: boolean }>("team-invite/send", { body: { invitation_id: invitationId } });
+  return !error && data?.ok === true;
+}
+
+export async function resendInvitation(slug: string, invitationId: string): Promise<ActionState> {
+  const ed = await requireOrgEditor(slug);
+  if (ed.error) return fail(ed.error);
+  if (!Id.safeParse(invitationId).success) return fail("Datos inválidos");
+  const sent = await sendInvitationEmail(ed.supabase, invitationId);
+  revalidatePath(`/app/${ed.org.slug}/configuracion/equipo`);
+  return sent ? done("Reenviamos la invitación.") : fail("Aún no podemos enviar correos desde Teo. Copia el enlace y compártelo por WhatsApp.");
+}
+
+export async function revokeInvitation(slug: string, invitationId: string): Promise<ActionState> {
+  const ed = await requireOrgEditor(slug);
+  if (ed.error) return fail(ed.error);
+  if (!Id.safeParse(invitationId).success) return fail("Datos inválidos");
+  const { data, error } = await ed.supabase.rpc("revoke_invitation", { p_invitation: invitationId });
+  if (error || !data) return fail("No pudimos anular la invitación.");
+  revalidatePath(`/app/${ed.org.slug}/configuracion/equipo`);
+  return done("Anulamos la invitación.");
 }
 
 async function loadMembers(ed: Exclude<Awaited<ReturnType<typeof requireOrgEditor>>, { error: string }>) {

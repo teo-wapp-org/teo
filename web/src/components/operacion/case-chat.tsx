@@ -204,7 +204,7 @@ export const CaseChat = forwardRef<ChatHandle, Props>(function CaseChat(props, r
             <Clock className="size-3" aria-hidden /> Ventana abierta · quedan {win.hoursLeft} h
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive" role="status">
+          <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive-foreground" role="status">
             <AlertCircle className="size-3" aria-hidden /> Ventana cerrada: solo plantilla
           </span>
         )}

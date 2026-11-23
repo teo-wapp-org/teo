@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <h1 className="text-3xl font-bold">Bienvenido de nuevo</h1>
         <p className="mt-1 text-muted-foreground">Entra a tu panel de Teo.</p>
       </div>
-      {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">El enlace no es válido o expiró. Inicia sesión de nuevo.</p>}
+      {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">El enlace no es válido o expiró. Inicia sesión de nuevo.</p>}
       <AuthForm action={login} submitLabel="Iniciar sesión">
         <input type="hidden" name="next" value={typeof next === "string" ? next : "/app"} />
         <div className="space-y-2">
@@ -23,13 +23,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Input id="email" name="email" type="email" autoComplete="email" required className="h-11" />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Contraseña</Label>
+          <div className="flex items-baseline justify-between gap-2">
+            <Label htmlFor="password">Contraseña</Label>
+            <Link href="/recuperar" className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
           <Input id="password" name="password" type="password" autoComplete="current-password" required className="h-11" />
         </div>
       </AuthForm>
       <p className="text-center text-sm text-muted-foreground">
         ¿No tienes cuenta?{" "}
-        <Link href="/registro" className="font-semibold text-foreground underline-offset-4 hover:underline">Crea una gratis</Link>
+        <Link href={typeof next === "string" && next.startsWith("/invitacion/") ? `/registro?next=${encodeURIComponent(next)}` : "/registro"} className="font-semibold text-foreground underline-offset-4 hover:underline">Crea una gratis</Link>
       </p>
     </div>
   );
