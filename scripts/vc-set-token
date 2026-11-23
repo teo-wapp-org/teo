@@ -4,4 +4,4 @@ set -euo pipefail
 TOKEN="${1:?Uso: ./scripts/vc-set-token <token>}"
 security add-generic-password -U -a "$USER" -s "teo-vercel-token" -l "Teo · Vercel CLI" -w "$TOKEN"
 echo "Token guardado en el Llavero (teo-vercel-token). Probando acceso…"
-exec "$(dirname "$0")/vc" whoami
+"$(dirname "$0")/vc" project ls >/dev/null && echo "OK: el token tiene acceso al proyecto."
