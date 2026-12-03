@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Corre las pruebas E2E (Playwright) contra teo-dev.
 #   ./scripts/e2e                 → build + next start local
-#   ./scripts/e2e <url>           → contra un despliegue (p. ej. https://teo-lac-phi.vercel.app)
+#   ./scripts/e2e <url>           → contra un despliegue (p. ej. https://soyteo.app)
 #   ./scripts/e2e <url|""> -g "registro"   → argumentos extra para Playwright
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -14,6 +14,6 @@
 2. Tests SQL de RLS/dominio en `supabase/tests/*.sql` → `./scripts/test-db` (todo se revierte).
 3. Tipos: `./scripts/supa gen types typescript --linked --schema public > web/src/lib/database.types.ts`.
 4. `cd web && npm run lint && npm run typecheck`.
-5. E2E: `./scripts/e2e` (build + start local) o `./scripts/e2e https://teo-lac-phi.vercel.app` (producción). Los usuarios QA (`qa+e2e-*@teo.test`) se borran solos.
+5. E2E: `./scripts/e2e` (build + start local) o `./scripts/e2e https://soyteo.app` (producción). Los usuarios QA (`qa+e2e-*@teo.test`) se borran solos.
 6. Solo con todo en verde: commit y push a `main` (Vercel despliega solo) y `./scripts/smoke` contra producción.
 - Next 16: `cacheComponents` está desactivado. Nunca pasar componentes/funciones (p. ej. íconos de Lucide) de un Server Component a un Client Component: pasar el elemento ya renderizado.
