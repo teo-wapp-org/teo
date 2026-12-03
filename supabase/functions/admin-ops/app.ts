@@ -2,6 +2,7 @@
 // secretos de la plataforma (nunca salen de aquí) o la API de administración de Supabase.
 //
 //   POST /admin-ops/test/anthropic       → { ok, detail, latency_ms }  llamada mínima con ai.cheap_model
+//   POST /admin-ops/test/openai          → { ok, detail, latency_ms }  GET /models: key válida y modelos del agente disponibles
 //   POST /admin-ops/test/google-places   → { ok, detail, latency_ms }  búsqueda de prueba
 //   POST /admin-ops/test/meta            → { ok, detail, latency_ms }  valida meta.app_id + meta_app_secret
 //   POST /admin-ops/test/resend          → { ok, detail, latency_ms }  GET /domains
@@ -18,6 +19,8 @@ import { Hono } from "@hono/hono";
 import { cors } from "@hono/hono/cors";
 import { z } from "zod";
 import { ConfigStore, projectRef, type RpcClient, type SecretName } from "../_shared/config.ts";
+import { DEFAULT_OPENAI_AGENT_MODEL, DEFAULT_OPENAI_CHEAP_MODEL } from "../_shared/llm/openai.ts";
+import { modelFamily } from "../_shared/llm/provider.ts";
 import { AUTH_TEMPLATES, authTemplatePatch } from "../_shared/email/auth-templates.ts";
 import { graphBase } from "../_shared/whatsapp/constants.ts";
 
@@ -137,6 +140,31 @@ export function createAdminOpsApp(deps: AdminOpsDeps) {
       const body = await readJson(res);
       if (!res.ok) return { ok: false, detail: scrub(`Anthropic respondió ${res.status}: ${errMessage(body, res.status)}`, key) };
       return { ok: true, detail: `Conexión correcta con ${String(body.model ?? model)}` };
+    });
+    return c.json(r);
+  });
+
+  // OpenAI: valida la key y que existan los modelos que usará el agente (GET /models, sin costo).
+  app.post("/test/openai", async (c) => {
+    const r = await runTest(c.get("udb"), "openai", async () => {
+      const key = await secret("openai_api_key");
+      if (!key) return { ok: false, detail: "Falta la API key de OpenAI" };
+      const ai = (await config()).ai;
+      const agentModel = modelFamily(ai.agentModel) === "openai" ? ai.agentModel : DEFAULT_OPENAI_AGENT_MODEL;
+      const cheapModel = modelFamily(ai.cheapModel) === "openai" ? ai.cheapModel : DEFAULT_OPENAI_CHEAP_MODEL;
+      const res = await f("https://api.openai.com/v1/models", {
+        headers: { authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      const body = await readJson(res);
+      if (!res.ok) return { ok: false, detail: scrub(`OpenAI respondió ${res.status}: ${errMessage(body, res.status)}`, key) };
+      const ids = new Set(((body.data ?? []) as { id?: string }[]).map((m) => String(m.id ?? "")));
+      const missing = [agentModel, cheapModel].filter((m) => !ids.has(m));
+      if (missing.length) {
+        const gpt = [...ids].filter((id) => /^gpt-\d/.test(id) && !/(audio|realtime|transcribe|tts|search|image)/.test(id)).sort().reverse().slice(0, 6);
+        return { ok: false, detail: `La key funciona, pero tu cuenta no tiene ${missing.join(" ni ")}. Disponibles: ${gpt.join(", ") || "ninguno"}` };
+      }
+      return { ok: true, detail: `Conexión correcta. Modelos disponibles: ${agentModel} (agente) y ${cheapModel} (económico)` };
     });
     return c.json(r);
   });

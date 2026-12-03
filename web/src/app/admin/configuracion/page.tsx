@@ -11,8 +11,22 @@ export default async function AdminConfigIaPage() {
   const { settings, secrets } = await getPlatformConfig();
   return (
     <div className="space-y-6">
-      <AiForm initial={settings.ai} canEdit={canEdit} hasKey={!!secrets.anthropic_api_key} />
-      <Section title="Credenciales de Anthropic" description="La API key se guarda cifrada en Vault. Nadie puede volver a verla, solo reemplazarla.">
+      <AiForm initial={settings.ai} canEdit={canEdit} keys={{ openai: !!secrets.openai_api_key, anthropic: !!secrets.anthropic_api_key }} />
+      <Section title="Credenciales de OpenAI" description="La API key se guarda cifrada en Vault. Nadie puede volver a verla, solo reemplazarla.">
+        <SecretField
+          name="openai_api_key"
+          label="API key de OpenAI"
+          description={
+            <>
+              Créala en platform.openai.com → API keys. Empieza con <code>sk-</code>.
+            </>
+          }
+          meta={secrets.openai_api_key}
+          canEdit={canEdit}
+        />
+        <TestConnection target="openai" disabled={!canEdit || !secrets.openai_api_key} />
+      </Section>
+      <Section title="Credenciales de Anthropic" description="Alternativa a OpenAI. La API key se guarda cifrada en Vault.">
         <SecretField
           name="anthropic_api_key"
           label="API key de Anthropic"

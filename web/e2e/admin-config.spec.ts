@@ -153,7 +153,9 @@ test("un usuario de soporte ve todo en solo lectura", async ({ page }) => {
   await expect(page.getByLabel("Máx. iteraciones de herramientas")).toBeDisabled();
   await expect(page.getByRole("switch", { name: /Teo responde/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Probar conexión" })).toBeDisabled();
+  const tests = page.getByRole("button", { name: "Probar conexión" });
+  await expect(tests).toHaveCount(2); // OpenAI y Anthropic
+  for (const b of await tests.all()) await expect(b).toBeDisabled();
 
   await page.goto("/admin/configuracion/correo");
   await expect(page.getByLabel("Nombre del remitente")).toBeDisabled();

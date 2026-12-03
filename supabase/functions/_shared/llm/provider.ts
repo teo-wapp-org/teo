@@ -1,21 +1,42 @@
 // Selección del proveedor LLM a partir de la configuración de la plataforma (ajuste `ai` en la DB
-// y secreto `anthropic_api_key` en Vault; ver _shared/config.ts). Si el ajuste pide Anthropic pero
-// no hay key, se usa el FakeProvider y se devuelve el error para registrarlo en agent_runs.
+// y secretos `anthropic_api_key` / `openai_api_key` en Vault; ver _shared/config.ts). Si el ajuste
+// pide un proveedor real pero no hay key, se usa el FakeProvider y se devuelve el error para
+// registrarlo en agent_runs.
 import type { AiSettings } from "../config.ts";
-import { AnthropicProvider } from "./anthropic.ts";
+import { AnthropicProvider, DEFAULT_AGENT_MODEL, DEFAULT_CHEAP_MODEL } from "./anthropic.ts";
 import { FakeProvider } from "./fake.ts";
+import { DEFAULT_OPENAI_AGENT_MODEL, DEFAULT_OPENAI_CHEAP_MODEL, OpenAIProvider } from "./openai.ts";
 import type { LlmProvider } from "./types.ts";
 
 export type ProviderSelection = { llm: LlmProvider; error: string | null };
 
-export function createProvider(ai: AiSettings, anthropicApiKey: string | null): ProviderSelection {
+/** Familia de un id de modelo, para no mandarle a un proveedor un modelo del otro. */
+export const modelFamily = (m: string): "anthropic" | "openai" | "other" =>
+  /^claude/i.test(m) ? "anthropic" : /^(gpt|o\d|chatgpt)/i.test(m) ? "openai" : "other";
+
+const pick = (configured: string, provider: "anthropic" | "openai", fallback: string) =>
+  modelFamily(configured) === provider ? configured : fallback;
+
+export function createProvider(ai: AiSettings, apiKey: string | null): ProviderSelection {
   if (ai.provider === "anthropic") {
-    if (!anthropicApiKey) return { llm: new FakeProvider(), error: "anthropic_key_missing" };
+    if (!apiKey) return { llm: new FakeProvider(), error: "anthropic_key_missing" };
     return {
       llm: new AnthropicProvider({
-        apiKey: anthropicApiKey,
-        agentModel: ai.agentModel,
-        cheapModel: ai.cheapModel,
+        apiKey,
+        agentModel: pick(ai.agentModel, "anthropic", DEFAULT_AGENT_MODEL),
+        cheapModel: pick(ai.cheapModel, "anthropic", DEFAULT_CHEAP_MODEL),
+        effort: ai.effort,
+      }),
+      error: null,
+    };
+  }
+  if (ai.provider === "openai") {
+    if (!apiKey) return { llm: new FakeProvider(), error: "openai_key_missing" };
+    return {
+      llm: new OpenAIProvider({
+        apiKey,
+        agentModel: pick(ai.agentModel, "openai", DEFAULT_OPENAI_AGENT_MODEL),
+        cheapModel: pick(ai.cheapModel, "openai", DEFAULT_OPENAI_CHEAP_MODEL),
         effort: ai.effort,
       }),
       error: null,
@@ -23,3 +44,7 @@ export function createProvider(ai: AiSettings, anthropicApiKey: string | null): 
   }
   return { llm: new FakeProvider(), error: null };
 }
+
+/** Nombre del secreto de Vault que necesita cada proveedor. */
+export const keySecretFor = (provider: string): "anthropic_api_key" | "openai_api_key" | null =>
+  provider === "anthropic" ? "anthropic_api_key" : provider === "openai" ? "openai_api_key" : null;

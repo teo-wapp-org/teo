@@ -51,7 +51,7 @@ export async function deleteSecret(name: string): Promise<ActionState> {
   return done("Secreto eliminado.");
 }
 
-const TARGETS = ["anthropic", "google-places", "meta", "resend"] as const;
+const TARGETS = ["anthropic", "openai", "google-places", "meta", "resend"] as const;
 
 /** Prueba la conexión con un proveedor externo vía admin-ops. */
 export async function testIntegration(target: string): Promise<AdminOpsResult> {

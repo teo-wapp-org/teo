@@ -62,9 +62,15 @@ const modelId = (label: string) =>
 export const SETTING_KEYS = ["ai", "meta", "signup", "places", "email", "branding"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
-export const AI_PROVIDERS = ["anthropic", "fake"] as const;
+export const AI_PROVIDERS = ["openai", "anthropic", "fake"] as const;
 export const AI_EFFORTS = ["low", "medium", "high"] as const;
-export const PROVIDER_LABELS: Record<(typeof AI_PROVIDERS)[number], string> = { anthropic: "Anthropic (Claude)", fake: "Modo de prueba" };
+export const PROVIDER_LABELS: Record<(typeof AI_PROVIDERS)[number], string> = { openai: "OpenAI (ChatGPT)", anthropic: "Anthropic (Claude)", fake: "Modo de prueba" };
+/** Modelos por defecto de cada proveedor real (si el ajuste trae modelos del otro proveedor, se reemplazan). */
+export const DEFAULT_MODELS = {
+  openai: { agent_model: "gpt-5", cheap_model: "gpt-5-mini" },
+  anthropic: { agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" },
+} as const;
+const familyOf = (m: string) => (/^claude/i.test(m) ? "anthropic" : /^(gpt|o\d|chatgpt)/i.test(m) ? "openai" : "other");
 export const EFFORT_LABELS: Record<(typeof AI_EFFORTS)[number], string> = { low: "Bajo", medium: "Medio", high: "Alto" };
 
 export const AiSettingSchema = z
@@ -78,7 +84,17 @@ export const AiSettingSchema = z
     timeout_s: int(5, 300, "el tiempo máximo"),
     debounce_seconds: int(0, 60, "la espera"),
   })
-  .transform(({ timeout_s, ...v }) => ({ ...v, timeout_ms: timeout_s * 1000 }));
+  .transform(({ timeout_s, ...v }) => {
+    const d = v.provider === "fake" ? null : DEFAULT_MODELS[v.provider];
+    const other = v.provider === "openai" ? "anthropic" : "openai";
+    return {
+      ...v,
+      // Cambiar de proveedor sin tocar los modelos: se usan los predeterminados del proveedor elegido.
+      agent_model: d && familyOf(v.agent_model) === other ? d.agent_model : v.agent_model,
+      cheap_model: d && familyOf(v.cheap_model) === other ? d.cheap_model : v.cheap_model,
+      timeout_ms: timeout_s * 1000,
+    };
+  });
 
 export const MetaSettingSchema = z.object({
   app_id: optText(40).refine((v) => v == null || /^\d{5,30}$/.test(v), "El App ID son solo números"),
@@ -150,6 +166,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
 // ─────────────────────────────────────────────────────────────
 export const SECRET_NAMES = [
   "anthropic_api_key",
+  "openai_api_key",
   "google_places_api_key",
   "meta_app_secret",
   "whatsapp_verify_token",
@@ -162,6 +179,7 @@ export type SecretMeta = { last4: string | null; updated_at: string; updated_by:
 /** Formato esperado de cada secreto: evita pegar una clave en el campo equivocado. */
 const SECRET_FORMATS: Partial<Record<SecretName, { re: RegExp; hint: string }>> = {
   anthropic_api_key: { re: /^sk-ant-[\w-]{20,}$/, hint: "La API key de Anthropic empieza con sk-ant-" },
+  openai_api_key: { re: /^sk-(?!ant-)[\w-]{20,}$/, hint: "La API key de OpenAI empieza con sk- (por ejemplo sk-proj-)" },
   google_places_api_key: { re: /^AIza[\w-]{30,}$/, hint: "La API key de Google empieza con AIza" },
   meta_app_secret: { re: /^[a-f0-9]{32}$/i, hint: "El App Secret de Meta tiene 32 caracteres (letras a-f y números)" },
   resend_api_key: { re: /^re_[\w-]{10,}$/, hint: "La API key de Resend empieza con re_" },

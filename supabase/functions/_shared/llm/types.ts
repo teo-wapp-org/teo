@@ -55,7 +55,7 @@ export type LlmResponse = {
 };
 
 export interface LlmProvider {
-  readonly name: "anthropic" | "fake" | string;
+  readonly name: "anthropic" | "openai" | "fake" | string;
   complete(req: LlmRequest, opts?: { signal?: AbortSignal }): Promise<LlmResponse>;
 }
 

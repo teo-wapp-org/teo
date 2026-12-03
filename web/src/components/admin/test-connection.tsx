@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { testIntegration } from "@/app/admin/configuracion/actions";
 
 /** Botón "Probar conexión" contra admin-ops/test/{target}. Muestra el resultado en línea. */
-export function TestConnection({ target, label = "Probar conexión", disabled }: { target: "anthropic" | "google-places" | "meta" | "resend"; label?: string; disabled?: boolean }) {
+export function TestConnection({ target, label = "Probar conexión", disabled }: { target: "anthropic" | "openai" | "google-places" | "meta" | "resend"; label?: string; disabled?: boolean }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; detail: string; latency_ms?: number } | null>(null);
   return (

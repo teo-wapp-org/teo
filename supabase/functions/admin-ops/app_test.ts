@@ -104,9 +104,50 @@ Deno.test("admin-ops: error de Anthropic → ok:false sin filtrar la key y sin a
   assertEquals(s.audits.length, 0);
 });
 
+const OA_KEY = "sk-proj-SECRETO-openai-1234567890";
+
+Deno.test("admin-ops: test/openai valida la key y los modelos (con modelos de Claude configurados usa los de OpenAI)", async () => {
+  const s = setup({
+    secrets: { openai_api_key: OA_KEY },
+    settings: { ai: { agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" } },
+    respond: () => Response.json({ data: [{ id: "gpt-5" }, { id: "gpt-5-mini" }, { id: "gpt-4.1" }] }),
+  });
+  const body = await (await s.req("POST", "/test/openai")).json();
+  assertEquals(body.ok, true);
+  assertStringIncludes(body.detail, "gpt-5 (agente)");
+  assertStringIncludes(body.detail, "gpt-5-mini (económico)");
+  assertEquals(s.calls[0].url, "https://api.openai.com/v1/models");
+  assertEquals(s.calls[0].headers["authorization"], `Bearer ${OA_KEY}`);
+  assert(!JSON.stringify(body).includes(OA_KEY));
+  assertEquals(s.audits.map((a) => a.target), ["openai"]);
+});
+
+Deno.test("admin-ops: test/openai avisa si el modelo configurado no existe y lista los disponibles; 401 sin filtrar la key", async () => {
+  const s = setup({
+    secrets: { openai_api_key: OA_KEY },
+    settings: { ai: { agent_model: "gpt-9", cheap_model: "gpt-5-mini" } },
+    respond: () => Response.json({ data: [{ id: "gpt-5" }, { id: "gpt-5-mini" }, { id: "gpt-5.1" }, { id: "gpt-4o-audio-preview" }] }),
+  });
+  const body = await (await s.req("POST", "/test/openai")).json();
+  assertEquals(body.ok, false);
+  assertStringIncludes(body.detail, "gpt-9");
+  assertStringIncludes(body.detail, "gpt-5.1");
+  assert(!body.detail.includes("audio"));
+  assertEquals(s.audits.length, 0);
+
+  const bad = setup({
+    secrets: { openai_api_key: OA_KEY },
+    respond: () => Response.json({ error: { message: `Incorrect API key provided: ${OA_KEY}` } }, { status: 401 }),
+  });
+  const b2 = await (await bad.req("POST", "/test/openai")).json();
+  assertEquals(b2.ok, false);
+  assertStringIncludes(b2.detail, "401");
+  assert(!b2.detail.includes(OA_KEY));
+});
+
 Deno.test("admin-ops: sin key → ok:false sin llamar a la API", async () => {
   const s = setup();
-  for (const [path, text] of [["/test/anthropic", "Anthropic"], ["/test/google-places", "Google"], ["/test/resend", "Resend"], ["/test/meta", "App ID"]]) {
+  for (const [path, text] of [["/test/anthropic", "Anthropic"], ["/test/openai", "OpenAI"], ["/test/google-places", "Google"], ["/test/resend", "Resend"], ["/test/meta", "App ID"]]) {
     const body = await (await s.req("POST", path)).json();
     assertEquals(body.ok, false);
     assertStringIncludes(body.detail, text);

@@ -1,10 +1,10 @@
 // Ajustes del agente desde la configuración de la plataforma (_shared/config.ts): proveedor LLM y
-// key de Anthropic (Vault), interruptor global, iteraciones y timeout. Se resuelve en cada turno
+// su API key (Vault), interruptor global, iteraciones y timeout. Se resuelve en cada turno
 // (la config tiene caché de 30 s por isolate), así un cambio en /admin aplica sin redesplegar.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPlatformSecret, loadPlatformConfig, type RpcClient } from "../config.ts";
 import { FakeProvider } from "../llm/fake.ts";
-import { createProvider } from "../llm/provider.ts";
+import { createProvider, keySecretFor } from "../llm/provider.ts";
 import type { AgentDeps, AgentRuntime } from "./types.ts";
 
 /** Aplica `deps.runtime()` (si existe) y devuelve dependencias ya resueltas (sin `runtime`). */
@@ -17,7 +17,8 @@ export async function resolveAgentDeps(deps: AgentDeps): Promise<AgentDeps> {
 export function platformRuntime(db: RpcClient): () => Promise<AgentRuntime> {
   return async () => {
     const cfg = await loadPlatformConfig(db);
-    const key = cfg.ai.provider === "anthropic" ? await getPlatformSecret(db, "anthropic_api_key") : null;
+    const secret = keySecretFor(cfg.ai.provider);
+    const key = secret ? await getPlatformSecret(db, secret) : null;
     const { llm, error } = createProvider(cfg.ai, key);
     return {
       llm,

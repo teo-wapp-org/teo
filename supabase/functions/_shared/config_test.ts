@@ -59,7 +59,7 @@ Deno.test("config: precedencia DB > env > default", () => {
 });
 
 Deno.test("config: valores inválidos caen al respaldo y se acotan", () => {
-  const c = buildConfig({ ai: { provider: "openai", effort: "max", max_tool_iterations: 500, timeout_ms: "abc" } }, env({}));
+  const c = buildConfig({ ai: { provider: "gemini", effort: "max", max_tool_iterations: 500, timeout_ms: "abc" } }, env({}));
   assertEquals(c.ai.provider, "fake");
   assertEquals(c.ai.effort, "low");
   assertEquals(c.ai.maxToolIterations, 20);

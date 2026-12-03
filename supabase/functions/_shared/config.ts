@@ -9,7 +9,7 @@
 // Nunca se registran los valores de los secretos.
 
 export type Effort = "low" | "medium" | "high";
-export type LlmProviderName = "anthropic" | "fake";
+export type LlmProviderName = "anthropic" | "openai" | "fake";
 
 export type AiSettings = {
   /** Interruptor global: si es false, Teo no responde en ningún comercio (solo sugiere). */
@@ -52,6 +52,7 @@ export type PlatformConfig = {
 
 export const SECRET_NAMES = [
   "anthropic_api_key",
+  "openai_api_key",
   "google_places_api_key",
   "meta_app_secret",
   "whatsapp_verify_token",
@@ -63,6 +64,7 @@ export type SecretName = (typeof SECRET_NAMES)[number];
 /** Variables de entorno de respaldo por secreto (en orden). */
 export const SECRET_ENV: Record<SecretName, string[]> = {
   anthropic_api_key: ["ANTHROPIC_API_KEY"],
+  openai_api_key: ["OPENAI_API_KEY"],
   google_places_api_key: ["GOOGLE_PLACES_API_KEY"],
   meta_app_secret: ["WHATSAPP_APP_SECRET", "META_APP_SECRET"],
   whatsapp_verify_token: ["WHATSAPP_VERIFY_TOKEN"],
@@ -128,7 +130,7 @@ export function buildConfig(raw: Raw, env: EnvReader): PlatformConfig {
     ai: {
       enabled: bool(ai.enabled, env.get("TEO_AI_ENABLED"), true),
       // Sin DB: anthropic si hay ANTHROPIC_API_KEY (comportamiento histórico), si no fake.
-      provider: oneOf(["anthropic", "fake"], ai.provider, env.get("TEO_LLM_PROVIDER"), env.get("ANTHROPIC_API_KEY") ? "anthropic" : "fake"),
+      provider: oneOf(["anthropic", "openai", "fake"], ai.provider, env.get("TEO_LLM_PROVIDER"), env.get("ANTHROPIC_API_KEY") ? "anthropic" : "fake"),
       agentModel: str(ai.agent_model, env.get("TEO_AGENT_MODEL"), "claude-opus-5-5"),
       cheapModel: str(ai.cheap_model, env.get("TEO_CHEAP_MODEL"), "claude-haiku-5-5"),
       effort: oneOf(["low", "medium", "high"], ai.effort, env.get("TEO_LLM_EFFORT"), "low"),
