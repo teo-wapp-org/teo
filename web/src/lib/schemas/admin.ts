@@ -159,10 +159,24 @@ export const SECRET_NAMES = [
 export type SecretName = (typeof SECRET_NAMES)[number];
 export type SecretMeta = { last4: string | null; updated_at: string; updated_by: string | null } | null;
 
-export const SecretValueSchema = z.object({
-  name: z.enum(SECRET_NAMES, { message: "Secreto desconocido" }),
-  value: z.string().trim().min(8, "El secreto debe tener al menos 8 caracteres").max(4000, "El secreto es demasiado largo"),
-});
+/** Formato esperado de cada secreto: evita pegar una clave en el campo equivocado. */
+const SECRET_FORMATS: Partial<Record<SecretName, { re: RegExp; hint: string }>> = {
+  anthropic_api_key: { re: /^sk-ant-[\w-]{20,}$/, hint: "La API key de Anthropic empieza con sk-ant-" },
+  google_places_api_key: { re: /^AIza[\w-]{30,}$/, hint: "La API key de Google empieza con AIza" },
+  meta_app_secret: { re: /^[a-f0-9]{32}$/i, hint: "El App Secret de Meta tiene 32 caracteres (letras a-f y números)" },
+  resend_api_key: { re: /^re_[\w-]{10,}$/, hint: "La API key de Resend empieza con re_" },
+  supabase_management_token: { re: /^sbp_[a-f0-9]{30,}$/i, hint: "El token de Supabase empieza con sbp_" },
+};
+
+export const SecretValueSchema = z
+  .object({
+    name: z.enum(SECRET_NAMES, { message: "Secreto desconocido" }),
+    value: z.string().trim().min(8, "El secreto debe tener al menos 8 caracteres").max(4000, "El secreto es demasiado largo"),
+  })
+  .superRefine(({ name, value }, ctx) => {
+    const f = SECRET_FORMATS[name];
+    if (f && !f.re.test(value)) ctx.addIssue({ code: "custom", path: ["value"], message: `${f.hint}. Revisa que estés pegando la clave correcta.` });
+  });
 
 /** Une lo que devuelve admin_get_platform_config() con los valores por defecto (la UI nunca ve undefined). */
 export function normalizeConfig(raw: unknown): { settings: PlatformSettings; secrets: Record<SecretName, SecretMeta> } {

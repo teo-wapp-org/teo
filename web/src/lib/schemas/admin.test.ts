@@ -51,9 +51,23 @@ describe("ajustes", () => {
   });
 
   it("secretos: mínimo 8 caracteres y nombre conocido", () => {
-    expect(SecretValueSchema.safeParse({ name: "resend_api_key", value: "re_1234567" }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "resend_api_key", value: "re_AbCdEf123456_xyz" }).success).toBe(true);
     expect(SecretValueSchema.safeParse({ name: "resend_api_key", value: "corto" }).success).toBe(false);
     expect(SecretValueSchema.safeParse({ name: "otro", value: "123456789" }).success).toBe(false);
+  });
+
+  it("secretos: rechaza una clave pegada en el campo equivocado", () => {
+    const sbp = "sbp_" + "a1".repeat(20);
+    const bad = SecretValueSchema.safeParse({ name: "anthropic_api_key", value: sbp });
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues[0].message).toContain("sk-ant-");
+    expect(SecretValueSchema.safeParse({ name: "supabase_management_token", value: sbp }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "anthropic_api_key", value: "sk-ant-api03-" + "x".repeat(40) }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "google_places_api_key", value: "AIza" + "B".repeat(35) }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "meta_app_secret", value: "0123456789abcdef0123456789abcdef" }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "meta_app_secret", value: sbp }).success).toBe(false);
+    // el verify token de WhatsApp lo inventa el admin: sin formato fijo
+    expect(SecretValueSchema.safeParse({ name: "whatsapp_verify_token", value: "cualquier-cosa-123" }).success).toBe(true);
   });
 
   it("normalizeConfig completa con valores por defecto", () => {
