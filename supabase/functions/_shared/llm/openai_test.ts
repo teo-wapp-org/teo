@@ -132,6 +132,16 @@ Deno.test("openai: modelos no razonadores no reciben reasoning_effort", () => {
   assert(!("reasoning_effort" in llm.buildBody({ task: "agent", system: [], messages: [{ role: "user", content: "x" }] })));
 });
 
+Deno.test("openai: si el modelo rechaza reasoning_effort, reintenta sin él", async () => {
+  const { f, calls } = fakeFetch([
+    Response.json({ error: { message: "Unsupported parameter: 'reasoning_effort' is not supported with this model." } }, { status: 400 }),
+    completion({ content: "hola" }),
+  ]);
+  const llm = new OpenAIProvider({ apiKey: "k", agentModel: "gpt-6-luna", fetch: f, maxRetries: 0 });
+  assertEquals(textOf((await llm.complete({ task: "agent", system: [], messages: [{ role: "user", content: "x" }] })).content), "hola");
+  assertEquals(["reasoning_effort" in calls[0].body, "reasoning_effort" in calls[1].body], [true, false]);
+});
+
 Deno.test("openai: reintenta 429/5xx y falla rápido en 4xx", async () => {
   const ok = fakeFetch([new Response("busy", { status: 429 }), Response.json({ error: { message: "boom" } }, { status: 500 }), completion({ content: "listo" })]);
   const llm = new OpenAIProvider({ apiKey: "k", fetch: ok.f, maxRetries: 2 });
@@ -155,7 +165,7 @@ Deno.test("provider: openai con key, sin key y con modelos de Claude configurado
 
   // si quedaron modelos de Claude en el ajuste, se usan los predeterminados de OpenAI
   const swapped = createProvider(ai("openai"), "sk-x").llm as OpenAIProvider;
-  assertEquals([swapped.modelFor("agent"), swapped.modelFor("cheap")], ["gpt-5", "gpt-5-mini"]);
+  assertEquals([swapped.modelFor("agent"), swapped.modelFor("cheap")], ["gpt-6.1-terra", "gpt-6-luna"]);
 
   const missing = createProvider(ai("openai"), null);
   assertEquals([missing.llm.name, missing.error], ["fake", "openai_key_missing"]);

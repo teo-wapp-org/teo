@@ -25,11 +25,13 @@ export type OpenAIConfig = {
   maxRetries?: number;
 };
 
-export const DEFAULT_OPENAI_AGENT_MODEL = "gpt-5";
-export const DEFAULT_OPENAI_CHEAP_MODEL = "gpt-5-mini";
+// gpt-5 / gpt-5-mini / gpt-5-nano se retiran el 2026-12-11 (reemplazos oficiales: gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna).
+// Terra: buen uso de herramientas a $1/$5 por M; Luna: tareas cortas a $0,10/$0,50 por M.
+export const DEFAULT_OPENAI_AGENT_MODEL = "gpt-6.1-terra";
+export const DEFAULT_OPENAI_CHEAP_MODEL = "gpt-6-luna";
 
 /** Modelos de razonamiento: aceptan reasoning_effort y no aceptan temperature. */
-export const isReasoningModel = (m: string) => /^(gpt-5|o\d)/i.test(m);
+export const isReasoningModel = (m: string) => /^(gpt-([5-9]|\d\d)|o\d)/i.test(m);
 
 type OaToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 type OaMessage =
@@ -165,7 +167,20 @@ export class OpenAIProvider implements LlmProvider {
   }
 
   async complete(req: LlmRequest, opts?: { signal?: AbortSignal }): Promise<LlmResponse> {
-    const body = JSON.stringify(this.buildBody(req));
+    const built = this.buildBody(req);
+    try {
+      return await this.send(JSON.stringify(built), opts);
+    } catch (e) {
+      // Si el modelo no acepta reasoning_effort (no es de razonamiento), se reintenta sin él una vez.
+      if (e instanceof OpenAIError && e.status === 400 && "reasoning_effort" in built && /reasoning/i.test(e.message)) {
+        const { reasoning_effort: _r, ...rest } = built;
+        return await this.send(JSON.stringify(rest), opts);
+      }
+      throw e;
+    }
+  }
+
+  private async send(body: string, opts?: { signal?: AbortSignal }): Promise<LlmResponse> {
     let lastErr: unknown;
     for (let attempt = 0; attempt <= this.cfg.maxRetries; attempt++) {
       if (attempt) await new Promise((r) => setTimeout(r, 400 * 2 ** (attempt - 1)));

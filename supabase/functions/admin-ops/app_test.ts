@@ -110,12 +110,12 @@ Deno.test("admin-ops: test/openai valida la key y los modelos (con modelos de Cl
   const s = setup({
     secrets: { openai_api_key: OA_KEY },
     settings: { ai: { agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" } },
-    respond: () => Response.json({ data: [{ id: "gpt-5" }, { id: "gpt-5-mini" }, { id: "gpt-4.1" }] }),
+    respond: () => Response.json({ data: [{ id: "gpt-6.1-terra" }, { id: "gpt-6-luna" }, { id: "gpt-4.1" }] }),
   });
   const body = await (await s.req("POST", "/test/openai")).json();
   assertEquals(body.ok, true);
-  assertStringIncludes(body.detail, "gpt-5 (agente)");
-  assertStringIncludes(body.detail, "gpt-5-mini (económico)");
+  assertStringIncludes(body.detail, "gpt-6.1-terra (agente)");
+  assertStringIncludes(body.detail, "gpt-6-luna (económico)");
   assertEquals(s.calls[0].url, "https://api.openai.com/v1/models");
   assertEquals(s.calls[0].headers["authorization"], `Bearer ${OA_KEY}`);
   assert(!JSON.stringify(body).includes(OA_KEY));

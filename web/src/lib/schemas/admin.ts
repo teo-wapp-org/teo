@@ -67,7 +67,7 @@ export const AI_EFFORTS = ["low", "medium", "high"] as const;
 export const PROVIDER_LABELS: Record<(typeof AI_PROVIDERS)[number], string> = { openai: "OpenAI (ChatGPT)", anthropic: "Anthropic (Claude)", fake: "Modo de prueba" };
 /** Modelos por defecto de cada proveedor real (si el ajuste trae modelos del otro proveedor, se reemplazan). */
 export const DEFAULT_MODELS = {
-  openai: { agent_model: "gpt-5", cheap_model: "gpt-5-mini" },
+  openai: { agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" },
   anthropic: { agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" },
 } as const;
 const familyOf = (m: string) => (/^claude/i.test(m) ? "anthropic" : /^(gpt|o\d|chatgpt)/i.test(m) ? "openai" : "other");
