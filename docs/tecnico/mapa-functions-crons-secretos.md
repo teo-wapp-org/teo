@@ -12,7 +12,7 @@
 | `agent-runner` | No (`verify_jwt: false`, valida `TEO_CRON_SECRET`) | `pg_cron` (`teo-agent-runner`) | Consume la cola `pgmq` con debounce/lock, ejecuta el agente IA (`_shared/agent`) y guarda respuesta/cambios de caso. |
 | `whatsapp-send` | No (`verify_jwt: false`, valida `WHATSAPP_SEND_SECRET`) | Trigger SQL / `pg_cron` (`whatsapp-send-sweep`) | Envía mensajes salientes por Graph API respetando la ventana de 24 h usando el token del comercio en Vault. |
 | `agent` | Sí (`verify_jwt: true`) | Panel web (`/simulador`, `/casos`) | Ejecuta turnos en el **Simulador** y genera **respuestas sugeridas** para operadores. |
-| `admin-ops` | Sí (`verify_jwt: true`, solo `superadmin`) | Panel `/admin/configuracion` | Pruebas de conexión (Anthropic, OpenAI, Google Places, Meta, Resend) y actualización de Auth/SMTP vía Management API. |
+| `admin-ops` | Sí (`verify_jwt: true`, solo `superadmin`) | Panel `/admin/configuracion` | Pruebas de conexión (Anthropic, OpenAI, Gemini, Google Places, Meta, Resend) y actualización de Auth/SMTP vía Management API. |
 | `places` | Sí (`verify_jwt: true`) | Panel comercio (`/tiendas/nueva`) | Proxy autenticado hacia Google Places para buscar e importar datos de tiendas. |
 | `whatsapp-connect` | Sí (`verify_jwt: true`) | Panel comercio (`/configuracion/whatsapp`) | Intercambia el código de Embedded Signup de Meta por token y registra la cuenta WhatsApp en Vault. |
 | `team-invite` | Sí (`verify_jwt: true`) | Panel comercio (`/configuracion/equipo`) | Envía correos de invitación al equipo mediante Resend con enlaces a `SITE_URL/invitacion/[token]`. |
@@ -44,6 +44,7 @@ Guardados en `vault.secrets` con prefijo `platform:<nombre>`; `public.platform_s
 |---|---|
 | `anthropic_api_key` | API key de Anthropic (Claude) si el proveedor IA es `anthropic`. |
 | `openai_api_key` | API key de OpenAI (`gpt-6.1-terra` / `gpt-6-luna`) si el proveedor IA es `openai`. |
+| `gemini_api_key` | API key de Google Gemini (`gemini-2.5-flash` / `gemini-2.5-flash-lite`) si el proveedor IA es `gemini`. |
 | `google_places_api_key` | API key de Google Places usada por `places`. |
 | `meta_app_secret` | App Secret de Meta para validar firmas HMAC en `whatsapp-webhook` y Embedded Signup. |
 | `whatsapp_verify_token` | Token de verificación GET del webhook de Meta. |

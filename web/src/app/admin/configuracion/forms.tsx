@@ -55,7 +55,7 @@ function SettingForm({
 // ─────────────────────────────────────────────────────────────
 // Inteligencia artificial
 // ─────────────────────────────────────────────────────────────
-export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdit: boolean; keys: { openai: boolean; anthropic: boolean } }) {
+export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdit: boolean; keys: { openai: boolean; gemini: boolean; anthropic: boolean } }) {
   const [enabled, setEnabled] = useState(initial.enabled);
   return (
     <SettingForm settingKey="ai" canEdit={canEdit} label="Ajustes de inteligencia artificial">
@@ -86,8 +86,8 @@ export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdi
               options={AI_PROVIDERS.map((p) => ({ value: p, label: PROVIDER_LABELS[p] }))}
             />
             <p className="text-xs text-muted-foreground">
-              {!keys.openai && !keys.anthropic ? "Para usar OpenAI o Anthropic primero guarda su API key más abajo. " : ""}
-              El modo de prueba responde con textos fijos, sin costo. Si cambias de proveedor sin tocar los modelos, se usan los predeterminados: {DEFAULT_MODELS.openai.agent_model} y {DEFAULT_MODELS.openai.cheap_model} en OpenAI, {DEFAULT_MODELS.anthropic.agent_model} y {DEFAULT_MODELS.anthropic.cheap_model} en Anthropic.
+              {!keys.openai && !keys.gemini && !keys.anthropic ? "Para usar OpenAI, Gemini o Anthropic primero guarda su API key más abajo. " : ""}
+              El modo de prueba responde con textos fijos, sin costo. Si cambias de proveedor sin tocar los modelos, se usan los predeterminados: {DEFAULT_MODELS.openai.agent_model} y {DEFAULT_MODELS.openai.cheap_model} en OpenAI, {DEFAULT_MODELS.gemini.agent_model} y {DEFAULT_MODELS.gemini.cheap_model} en Gemini, {DEFAULT_MODELS.anthropic.agent_model} y {DEFAULT_MODELS.anthropic.cheap_model} en Anthropic.
             </p>
             {errors.provider && (
               <p role="alert" className="text-xs font-medium text-destructive">

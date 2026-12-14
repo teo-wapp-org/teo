@@ -61,9 +61,20 @@ begin
   if v_cfg #>> '{settings,ai,provider}' <> 'openai' then raise exception 'FAIL provider openai'; end if;
   if v_cfg #>> '{secrets,openai_api_key,last4}' <> 'OPAI' then raise exception 'FAIL last4 openai'; end if;
   if v_cfg::text like '%sk-proj-test%' then raise exception 'FAIL secreto openai expuesto'; end if;
-  begin perform public.admin_set_setting('ai', '{"provider":"gemini"}'); raise exception 'FAIL proveedor desconocido'; exception when invalid_parameter_value then null; end;
+  begin perform public.admin_set_setting('ai', '{"provider":"otro"}'); raise exception 'FAIL proveedor desconocido'; exception when invalid_parameter_value then null; end;
   perform public.admin_delete_secret('openai_api_key');
   if (public.admin_get_platform_config() #>> '{settings,ai,provider}') <> 'fake' then raise exception 'FAIL fallback a fake (openai)'; end if;
+
+  -- Gemini: exige su key; borrarla vuelve a fake
+  begin perform public.admin_set_setting('ai', '{"provider":"gemini"}'); raise exception 'FAIL gemini sin key'; exception when invalid_parameter_value then null; end;
+  perform public.admin_set_secret('gemini_api_key', 'AIzaSyTest12345678901234567890-GMNI');
+  perform public.admin_set_setting('ai', '{"provider":"gemini","agent_model":"gemini-2.5-flash","cheap_model":"gemini-2.5-flash-lite"}');
+  v_cfg := public.admin_get_platform_config();
+  if v_cfg #>> '{settings,ai,provider}' <> 'gemini' then raise exception 'FAIL provider gemini'; end if;
+  if v_cfg #>> '{secrets,gemini_api_key,last4}' <> 'GMNI' then raise exception 'FAIL last4 gemini'; end if;
+  if v_cfg::text like '%AIzaSyTest%' then raise exception 'FAIL secreto gemini expuesto'; end if;
+  perform public.admin_delete_secret('gemini_api_key');
+  if (public.admin_get_platform_config() #>> '{settings,ai,provider}') <> 'fake' then raise exception 'FAIL fallback a fake (gemini)'; end if;
   perform public.admin_set_setting('ai', '{"agent_model":"claude-opus-5-5","cheap_model":"claude-haiku-5-5"}');
 
   update public.plans set price_usd_month = 41 where id = 'negocio';

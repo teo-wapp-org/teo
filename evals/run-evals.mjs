@@ -4,11 +4,12 @@
  *
  * Modos:
  *   - fake (por defecto, $0, determinista): valida el set dorado y todas las reglas de guardrails.
- *   - openai / anthropic: ejecuta cada conversación contra el LLM real con tope de gasto (--max-cost).
+ *   - openai / gemini / anthropic: ejecuta cada conversación contra el LLM real con tope de gasto (--max-cost).
  *
  * Uso:
  *   node evals/run-evals.mjs --provider fake
  *   OPENAI_API_KEY=sk-... node evals/run-evals.mjs --provider openai --model gpt-6-luna --max-cost 1.00
+ *   GEMINI_API_KEY=AIza... node evals/run-evals.mjs --provider gemini --model gemini-2.5-flash --max-cost 1.00
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -24,7 +25,16 @@ function arg(name, fallback) {
 }
 
 const provider = arg("provider", "fake");
-const model = arg("model", provider === "anthropic" ? "claude-haiku-5-5" : provider === "openai" ? "gpt-6-luna" : "fake-teo-1");
+const model = arg(
+  "model",
+  provider === "anthropic"
+    ? "claude-haiku-5-5"
+    : provider === "openai"
+      ? "gpt-6-luna"
+      : provider === "gemini"
+        ? "gemini-2.5-flash"
+        : "fake-teo-1",
+);
 const maxCostUsd = Number(arg("max-cost", "1.00"));
 const filterVertical = arg("vertical", "all");
 const jsonOut = process.argv.includes("--json");
@@ -195,10 +205,14 @@ async function runLiveTurn(tc, catalog) {
 
   const userMsg = tc.turns.join("\nCliente: ");
 
-  if (provider === "openai") {
-    const key = process.env.OPENAI_API_KEY;
-    if (!key) throw new Error("Falta OPENAI_API_KEY");
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+  if (provider === "openai" || provider === "gemini") {
+    const isGemini = provider === "gemini";
+    const key = isGemini ? process.env.GEMINI_API_KEY : process.env.OPENAI_API_KEY;
+    if (!key) throw new Error(isGemini ? "Falta GEMINI_API_KEY" : "Falta OPENAI_API_KEY");
+    const url = isGemini
+      ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+      : "https://api.openai.com/v1/chat/completions";
+    const res = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -212,11 +226,13 @@ async function runLiveTurn(tc, catalog) {
       signal: AbortSignal.timeout(30_000),
     });
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error?.message ?? `OpenAI HTTP ${res.status}`);
+    if (!res.ok) throw new Error(json.error?.message ?? `${provider} HTTP ${res.status}`);
     const parsed = JSON.parse(json.choices[0].message.content);
     const inTok = json.usage?.prompt_tokens ?? 0;
     const outTok = json.usage?.completion_tokens ?? 0;
-    return { ...parsed, costUsd: (inTok * 0.25 + outTok * 1.5) / 1_000_000 };
+    const rateIn = isGemini ? 0.15 : 0.1;
+    const rateOut = isGemini ? 0.6 : 0.5;
+    return { ...parsed, costUsd: (inTok * rateIn + outTok * rateOut) / 1_000_000 };
   }
 
   if (provider === "anthropic") {

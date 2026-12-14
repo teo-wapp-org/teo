@@ -3,6 +3,7 @@
 const RPC_ERRORS: Record<string, string> = {
   anthropic_key_missing: "Primero guarda la API key de Anthropic.",
   openai_key_missing: "Primero guarda la API key de OpenAI.",
+  gemini_key_missing: "Primero guarda la API key de Gemini.",
   invalid_provider: "Ese proveedor de IA no es válido.",
   invalid_effort: "Ese nivel de esfuerzo no es válido.",
   invalid_trial_plan: "El plan de prueba elegido no existe.",
@@ -61,6 +62,7 @@ export const SETTING_LABELS: Record<string, string> = {
 export const SECRET_LABELS: Record<string, string> = {
   anthropic_api_key: "API key de Anthropic",
   openai_api_key: "API key de OpenAI",
+  gemini_api_key: "API key de Gemini",
   google_places_api_key: "API key de Google Places",
   meta_app_secret: "App Secret de Meta",
   whatsapp_verify_token: "Verify token del webhook",

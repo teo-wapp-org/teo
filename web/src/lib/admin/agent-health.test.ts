@@ -34,6 +34,8 @@ describe("agent-health (#54)", () => {
     expect(estimateRunCostUsd(makeRun({ model: "fake" }))).toBe(0);
     expect(estimateRunCostUsd(makeRun({ model: "gpt-6-luna", input_tokens: 1_000_000, output_tokens: 0, cache_read_tokens: 0 }))).toBeCloseTo(0.1, 4);
     expect(estimateRunCostUsd(makeRun({ model: "gpt-6.1-terra", input_tokens: 1_000_000, output_tokens: 0, cache_read_tokens: 0 }))).toBeCloseTo(1.0, 4);
+    expect(estimateRunCostUsd(makeRun({ model: "gemini-2.5-flash", input_tokens: 1_000_000, output_tokens: 0, cache_read_tokens: 0 }))).toBeCloseTo(0.15, 4);
+    expect(estimateRunCostUsd(makeRun({ model: "gemini-2.5-flash-lite", input_tokens: 1_000_000, output_tokens: 0, cache_read_tokens: 0 }))).toBeCloseTo(0.075, 4);
   });
 
   it("detecta escalamientos y resume umbrales de salud", () => {

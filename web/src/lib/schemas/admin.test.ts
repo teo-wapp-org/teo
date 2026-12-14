@@ -23,7 +23,7 @@ describe("ajustes", () => {
     expect(AiSettingSchema.parse({ ...ai, enabled: undefined }).enabled).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, max_tool_iterations: "50" }).success).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, max_tool_iterations: "2.5" }).success).toBe(false);
-    expect(AiSettingSchema.safeParse({ ...ai, provider: "gemini" }).success).toBe(false);
+    expect(AiSettingSchema.safeParse({ ...ai, provider: "otro" }).success).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, agent_model: "mi modelo" }).success).toBe(false);
   });
 
@@ -72,10 +72,15 @@ describe("ajustes", () => {
     expect(SecretValueSchema.safeParse({ name: "otro", value: "123456789" }).success).toBe(false);
   });
 
-  it("IA: al pasar a OpenAI con modelos de Claude usa gpt-6.1-terra / gpt-6-luna (y al revés)", () => {
+  it("IA: al cambiar de proveedor sin tocar los modelos aplica los predeterminados (OpenAI, Gemini y Anthropic)", () => {
     expect(AiSettingSchema.parse({ ...ai, provider: "openai" })).toMatchObject({ agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" });
     expect(AiSettingSchema.parse({ ...ai, provider: "openai", agent_model: "gpt-5.1", cheap_model: "gpt-5-nano" })).toMatchObject({ agent_model: "gpt-5.1", cheap_model: "gpt-5-nano" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "gemini" })).toMatchObject({ agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "gemini", agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" })).toMatchObject({ agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "gemini", agent_model: "gemini-2.5-pro", cheap_model: "gemini-2.5-flash" })).toMatchObject({ agent_model: "gemini-2.5-pro", cheap_model: "gemini-2.5-flash" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "openai", agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" })).toMatchObject({ agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" });
     expect(AiSettingSchema.parse({ ...ai, provider: "anthropic", agent_model: "gpt-5", cheap_model: "gpt-5-mini" })).toMatchObject({ agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "anthropic", agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" })).toMatchObject({ agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" });
     expect(AiSettingSchema.parse({ ...ai, provider: "fake" })).toMatchObject({ agent_model: "claude-opus-5-5" });
   });
 
@@ -87,6 +92,8 @@ describe("ajustes", () => {
     expect(SecretValueSchema.safeParse({ name: "supabase_management_token", value: sbp }).success).toBe(true);
     expect(SecretValueSchema.safeParse({ name: "anthropic_api_key", value: "sk-ant-api03-" + "x".repeat(40) }).success).toBe(true);
     expect(SecretValueSchema.safeParse({ name: "google_places_api_key", value: "AIza" + "B".repeat(35) }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "gemini_api_key", value: "AIza" + "G".repeat(35) }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "gemini_api_key", value: "sk-proj-" + "Ab1_".repeat(10) }).success).toBe(false);
     expect(SecretValueSchema.safeParse({ name: "meta_app_secret", value: "0123456789abcdef0123456789abcdef" }).success).toBe(true);
     expect(SecretValueSchema.safeParse({ name: "meta_app_secret", value: sbp }).success).toBe(false);
     expect(SecretValueSchema.safeParse({ name: "openai_api_key", value: "sk-proj-" + "Ab1_".repeat(10) }).success).toBe(true);

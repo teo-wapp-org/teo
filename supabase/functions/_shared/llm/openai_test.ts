@@ -170,6 +170,32 @@ Deno.test("provider: openai con key, sin key y con modelos de Claude configurado
   const missing = createProvider(ai("openai"), null);
   assertEquals([missing.llm.name, missing.error], ["fake", "openai_key_missing"]);
 
-  assertEquals([keySecretFor("openai"), keySecretFor("anthropic"), keySecretFor("fake")], ["openai_api_key", "anthropic_api_key", null]);
-  assertEquals([modelFamily("gpt-5"), modelFamily("o4-mini"), modelFamily("claude-opus-5-5"), modelFamily("x")], ["openai", "openai", "anthropic", "other"]);
+  const gem = createProvider(ai("gemini", "gemini-2.5-flash", "gemini-2.5-flash-lite"), "AIza-test");
+  assertEquals([gem.llm.name, gem.error], ["gemini", null]);
+  assertEquals((gem.llm as OpenAIProvider).modelFor("agent"), "gemini-2.5-flash");
+  const gemBody = (gem.llm as OpenAIProvider).buildBody({
+    task: "agent",
+    system: [{ text: "Eres Teo." }],
+    tools: TOOL_DEFS,
+    messages: [{ role: "user", content: "hola" }],
+  });
+  assertEquals(gemBody.max_tokens, 8192);
+  assert(!("max_completion_tokens" in gemBody));
+  assert(!("parallel_tool_calls" in gemBody));
+  assert(!("strict" in (gemBody.tools as { function: Record<string, unknown> }[])[0].function));
+
+  const gemSwapped = createProvider(ai("gemini"), "AIza-test").llm as OpenAIProvider;
+  assertEquals([gemSwapped.modelFor("agent"), gemSwapped.modelFor("cheap")], ["gemini-2.5-flash", "gemini-2.5-flash-lite"]);
+
+  const gemMissing = createProvider(ai("gemini"), null);
+  assertEquals([gemMissing.llm.name, gemMissing.error], ["fake", "gemini_key_missing"]);
+
+  assertEquals(
+    [keySecretFor("openai"), keySecretFor("gemini"), keySecretFor("anthropic"), keySecretFor("fake")],
+    ["openai_api_key", "gemini_api_key", "anthropic_api_key", null],
+  );
+  assertEquals(
+    [modelFamily("gpt-5"), modelFamily("o4-mini"), modelFamily("gemini-2.5-flash"), modelFamily("claude-opus-5-5"), modelFamily("x")],
+    ["openai", "openai", "gemini", "anthropic", "other"],
+  );
 });
