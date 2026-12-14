@@ -39,6 +39,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "org.subscription": "Cambió la suscripción",
   "org.reset_usage": "Reinició el uso del mes",
   "org.agent_enabled": "Activó o pausó a Teo",
+  "org.export_data": "Exportó los datos del comercio",
   "platform.setting": "Cambió un ajuste de la plataforma",
   "platform.secret_set": "Guardó un secreto",
   "platform.secret_delete": "Eliminó un secreto",

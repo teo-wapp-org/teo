@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Eye, MessageCircle } from "lucide-react";
+import { ArrowLeft, Download, Eye, MessageCircle } from "lucide-react";
 import { z } from "zod";
 import { AgentToggleButton, OrgStatusButton, ResetUsageButton, SubscriptionForm } from "@/components/admin/org-actions";
 import { ReadOnlyNotice, Section } from "@/components/forms/fields";
@@ -67,6 +67,11 @@ export default async function AdminComercioPage({ params }: PageProps<"/admin/co
             <Link href={`/app/${org.slug}`} className={buttonVariants({ variant: "outline" })}>
               <Eye aria-hidden data-icon="inline-start" /> Ver como
             </Link>
+            {canEdit && (
+              <a href={`/admin/comercios/${org.id}/export`} className={buttonVariants({ variant: "outline" })}>
+                <Download aria-hidden data-icon="inline-start" /> Exportar datos
+              </a>
+            )}
             {canEdit && <OrgStatusButton orgId={org.id} name={org.name} status={org.status} />}
           </div>
         </div>
