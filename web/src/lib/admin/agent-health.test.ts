@@ -32,7 +32,8 @@ describe("agent-health (#54)", () => {
     expect(percentile([100, 500, 200, 900, 300], 50)).toBe(300);
     expect(percentile([100, 500, 200, 900, 300], 95)).toBe(900);
     expect(estimateRunCostUsd(makeRun({ model: "fake" }))).toBe(0);
-    expect(estimateRunCostUsd(makeRun({ model: "gpt-6-luna", input_tokens: 1_000_000, output_tokens: 0, cache_read_tokens: 0 }))).toBeCloseTo(0.25, 4);
+    expect(estimateRunCostUsd(makeRun({ model: "gpt-6-luna", input_tokens: 1_000_000, output_tokens: 0, cache_read_tokens: 0 }))).toBeCloseTo(0.1, 4);
+    expect(estimateRunCostUsd(makeRun({ model: "gpt-6.1-terra", input_tokens: 1_000_000, output_tokens: 0, cache_read_tokens: 0 }))).toBeCloseTo(1.0, 4);
   });
 
   it("detecta escalamientos y resume umbrales de salud", () => {
@@ -61,11 +62,19 @@ describe("agent-health (#54)", () => {
     expect(daily).toHaveLength(3);
     expect(daily.reduce((acc, d) => acc + d.runs, 0)).toBe(2);
 
-    const byOrg = groupByOrg(rows, new Map([
-      ["org-a", { name: "Café A", slug: "cafe-a" }],
-      ["org-b", { name: "Tienda B", slug: "tienda-b" }],
-    ]));
+    const byOrg = groupByOrg(
+      [
+        ...rows,
+        makeRun({ org_id: "org-b", model: "claude-opus-5-5", input_tokens: 500_000, output_tokens: 50_000, cache_read_tokens: 0 }),
+      ],
+      new Map([
+        ["org-a", { name: "Café A", slug: "cafe-a", planName: "Emprende", planPriceUsd: 19 }],
+        ["org-b", { name: "Tienda B", slug: "tienda-b", planName: "Emprende", planPriceUsd: 19 }],
+      ]),
+    );
     expect(byOrg[0].orgName).toBe("Tienda B"); // mayor costo primero
+    expect(byOrg[0].overBudget).toBe(true); // supera el 20 % de $19
     expect(byOrg[1].orgName).toBe("Café A");
+    expect(byOrg[1].overBudget).toBe(false);
   });
 });

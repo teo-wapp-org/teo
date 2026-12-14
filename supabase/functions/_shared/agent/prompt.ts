@@ -128,12 +128,16 @@ export function buildVolatile(now: Date, ctx: OrgContext, state: CaseState, cont
 
 export type HistoryMessage = { direction: "in" | "out"; author: string; type: string; body: string | null; media_path: string | null };
 
-/** Historial → mensajes user/assistant alternados (se fusionan consecutivos del mismo rol). */
-export function buildHistory(rows: HistoryMessage[]): LlmMessage[] {
+export const MAX_HISTORY_TURNS = 16;
+const MAX_HISTORY_MSG_CHARS = 800;
+
+/** Historial → mensajes user/assistant alternados (se fusionan consecutivos y se acota la ventana para optimizar tokens #22). */
+export function buildHistory(rows: HistoryMessage[], maxTurns = MAX_HISTORY_TURNS): LlmMessage[] {
   const out: { role: "user" | "assistant"; content: string }[] = [];
   for (const r of rows) {
     const role = r.direction === "in" ? "user" : "assistant";
     let text = r.body?.trim() ?? "";
+    if (text.length > MAX_HISTORY_MSG_CHARS) text = `${text.slice(0, MAX_HISTORY_MSG_CHARS - 1).trimEnd()}…`;
     if (r.type !== "text") text = `[${r.type === "image" ? "imagen" : r.type === "document" ? "documento" : r.type}${r.media_path ? " adjunta" : ""}]${text ? ` ${text}` : ""}`;
     if (role === "assistant" && r.author.startsWith("user:")) text = `(respondió una persona del equipo) ${text}`;
     if (!text) continue;
@@ -141,8 +145,9 @@ export function buildHistory(rows: HistoryMessage[]): LlmMessage[] {
     if (last && last.role === role) last.content += `\n${text}`;
     else out.push({ role, content: text });
   }
-  while (out.length && out[0].role === "assistant") out.shift(); // la conversación debe empezar con el cliente
-  return out;
+  const trimmed = out.length > maxTurns ? out.slice(-maxTurns) : out;
+  while (trimmed.length && trimmed[0].role === "assistant") trimmed.shift(); // la conversación debe empezar con el cliente
+  return trimmed;
 }
 
 export function systemBlocks(ctx: OrgContext): LlmSystemBlock[] {

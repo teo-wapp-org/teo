@@ -30,6 +30,8 @@ export const HEALTH_THRESHOLDS = {
   escalationWarn: 0.25,
   escalationCrit: 0.4,
   cacheHitWarn: 0.3,
+  /** Meta de margen del negocio: el costo de IA no debe superar el 20 % del ingreso del plan (#21). */
+  aiCostPctOfPlanAlert: 0.2,
 } as const;
 
 type ModelPricing = {
@@ -41,8 +43,10 @@ type ModelPricing = {
 
 const MODEL_PRICING: Array<{ match: RegExp; price: ModelPricing }> = [
   { match: /^fake/i, price: { inputPerM: 0, outputPerM: 0, cacheReadPerM: 0, cacheWritePerM: 0 } },
-  { match: /gpt-6-luna|gpt-5-nano|gpt-5-mini|mini|nano|luna/i, price: { inputPerM: 0.25, outputPerM: 1.5, cacheReadPerM: 0.03, cacheWritePerM: 0.25 } },
-  { match: /gpt-6\.1-terra|gpt-5|gpt-4o|terra/i, price: { inputPerM: 2.0, outputPerM: 8.0, cacheReadPerM: 0.5, cacheWritePerM: 2.0 } },
+  { match: /gpt-6-luna|luna/i, price: { inputPerM: 0.1, outputPerM: 0.5, cacheReadPerM: 0.025, cacheWritePerM: 0.1 } },
+  { match: /gpt-6\.1-terra|terra/i, price: { inputPerM: 1.0, outputPerM: 5.0, cacheReadPerM: 0.25, cacheWritePerM: 1.0 } },
+  { match: /gpt-5-nano|gpt-5-mini|mini|nano/i, price: { inputPerM: 0.25, outputPerM: 1.5, cacheReadPerM: 0.03, cacheWritePerM: 0.25 } },
+  { match: /gpt-5|gpt-4o/i, price: { inputPerM: 2.0, outputPerM: 8.0, cacheReadPerM: 0.5, cacheWritePerM: 2.0 } },
   { match: /haiku/i, price: { inputPerM: 0.8, outputPerM: 4.0, cacheReadPerM: 0.08, cacheWritePerM: 1.0 } },
   { match: /sonnet/i, price: { inputPerM: 3.0, outputPerM: 15.0, cacheReadPerM: 0.3, cacheWritePerM: 3.75 } },
   { match: /opus/i, price: { inputPerM: 15.0, outputPerM: 75.0, cacheReadPerM: 1.5, cacheWritePerM: 18.75 } },
@@ -111,10 +115,19 @@ export type DailyHealthPoint = {
   costUsd: number;
 };
 
+export type OrgMeta = {
+  name: string;
+  slug: string;
+  planName?: string | null;
+  planPriceUsd?: number | null;
+};
+
 export type OrgHealthRow = {
   orgId: string;
   orgName: string;
   orgSlug: string;
+  planName: string | null;
+  planPriceUsd: number | null;
   runs: number;
   errors: number;
   errorRate: number;
@@ -123,6 +136,8 @@ export type OrgHealthRow = {
   cacheHitRate: number;
   costUsd: number;
   avgCostUsd: number;
+  costPctOfPlan: number | null;
+  overBudget: boolean;
 };
 
 export function summarizeRuns(rows: AgentRunRow[]): HealthSummary {
@@ -208,7 +223,7 @@ export function groupByDay(rows: AgentRunRow[], days: number, now = new Date()):
 
 export function groupByOrg(
   rows: AgentRunRow[],
-  orgMeta: Map<string, { name: string; slug: string }>,
+  orgMeta: Map<string, OrgMeta>,
 ): OrgHealthRow[] {
   const map = new Map<string, AgentRunRow[]>();
   for (const r of rows) {
@@ -220,10 +235,14 @@ export function groupByOrg(
     .map(([orgId, list]) => {
       const s = summarizeRuns(list);
       const meta = orgMeta.get(orgId);
+      const planPriceUsd = meta?.planPriceUsd ?? null;
+      const costPctOfPlan = planPriceUsd && planPriceUsd > 0 ? s.estimatedCostUsd / planPriceUsd : null;
       return {
         orgId,
         orgName: meta?.name ?? orgId.slice(0, 8),
         orgSlug: meta?.slug ?? "",
+        planName: meta?.planName ?? null,
+        planPriceUsd,
         runs: s.totalRuns,
         errors: s.errorCount,
         errorRate: s.errorRate,
@@ -232,6 +251,8 @@ export function groupByOrg(
         cacheHitRate: s.cacheHitRate,
         costUsd: s.estimatedCostUsd,
         avgCostUsd: s.avgCostPerRunUsd,
+        costPctOfPlan,
+        overBudget: costPctOfPlan !== null && costPctOfPlan > HEALTH_THRESHOLDS.aiCostPctOfPlanAlert,
       };
     })
     .sort((a, b) => b.costUsd - a.costUsd || b.runs - a.runs);

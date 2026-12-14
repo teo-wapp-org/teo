@@ -94,7 +94,7 @@ export async function runAgentTurn(
   const knownSources = [buildOrgContext(ctx), volatile];
 
   const toolCtx: ToolContext = {
-    db, now: deps.now, orgId, caseId: caseRow.id, contactId: conv.contact_id, conversationId,
+    db, llm: deps.llm, now: deps.now, orgId, caseId: caseRow.id, contactId: conv.contact_id, conversationId,
     timezone: ctx.org.timezone, extraReplies: [], escalated: false,
   };
 

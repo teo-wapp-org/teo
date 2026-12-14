@@ -8,6 +8,7 @@ import type { LlmTool } from "../llm/types.ts";
 import { escalateCase, getCase, moveCase } from "./cases.ts";
 import { loadOpenOrder, type OrderState } from "./context.ts";
 import { isOpenNow, formatHours, type Hours } from "./hours.ts";
+import { analyzeAndStoreReceipt } from "./receipt.ts";
 import { keywords, normalize } from "./text.ts";
 import type { ToolContext } from "./types.ts";
 
@@ -65,7 +66,7 @@ const buscar_productos: ToolDef<typeof buscarSchema> = {
     const base = () => {
       let q = ctx.db.from("products")
         .select("id, name, description, price, stock, category_id, variants:product_variants(id, name, price, stock, active)")
-        .eq("org_id", ctx.orgId).eq("active", true).limit(8);
+        .eq("org_id", ctx.orgId).eq("active", true).limit(6);
       if (input.precio_max != null) q = q.lte("price", input.precio_max);
       return q;
     };
@@ -92,11 +93,11 @@ const buscar_productos: ToolDef<typeof buscarSchema> = {
       productos: rows.map((p) => ({
         id: p.id,
         nombre: p.name,
-        descripcion: p.description ? String(p.description).slice(0, 160) : null,
+        ...(p.description ? { descripcion: String(p.description).slice(0, 120) } : {}),
         precio: Number(p.price),
         disponible: p.stock === null || p.stock > 0,
-        stock: p.stock,
-        variantes: ((p.variants ?? []) as VariantRow[]).filter((v) => v.active).map((v) => ({
+        ...(p.stock !== null ? { stock: p.stock } : {}),
+        variantes: ((p.variants ?? []) as VariantRow[]).filter((v) => v.active).slice(0, 8).map((v) => ({
           id: v.id, nombre: v.name, precio: Number(v.price ?? p.price), disponible: v.stock === null || v.stock > 0,
         })),
       })),
@@ -392,18 +393,45 @@ const registrar_comprobante: ToolDef<typeof comprobanteSchema> = {
   async run(ctx, input) {
     const c = await getCase(ctx.db, ctx.orgId, ctx.caseId);
     if (c.status !== "esperando_pago") throw new ToolError("Solo se registra un comprobante cuando el pedido está esperando pago.");
-    let q = ctx.db.from("messages").select("id, media_path").eq("org_id", ctx.orgId).eq("conversation_id", ctx.conversationId)
+    let q = ctx.db.from("messages").select("id, body, media_path, media_mime").eq("org_id", ctx.orgId).eq("conversation_id", ctx.conversationId)
       .eq("direction", "in").in("type", ["image", "document"]);
     q = input.mensaje_id ? q.eq("id", input.mensaje_id) : q.order("created_at", { ascending: false }).limit(1);
     const msg = (must(await q, "messages") ?? [])[0];
     if (!msg) throw new ToolError("No encontré la imagen del comprobante en este chat.");
     const order = await loadOpenOrder(ctx.db, ctx.orgId, ctx.caseId);
     if (!order || order.status !== "confirmado") throw new ToolError("No hay un pedido confirmado para asociar el comprobante.");
-    must(await ctx.db.from("payments").insert({
-      org_id: ctx.orgId, order_id: order.id, receipt_path: msg.media_path, receipt_message_id: msg.id, status: "pendiente",
-    }).select("id"), "payment_insert");
+    const payment = must(
+      await ctx.db.from("payments").insert({
+        org_id: ctx.orgId, order_id: order.id, receipt_path: msg.media_path, receipt_message_id: msg.id, status: "pendiente",
+      }).select("id").single(),
+      "payment_insert",
+    );
     await moveCase(ctx.db, c, "pago_por_confirmar", "comprobante recibido");
-    return { registrado: true, nota: "Dile al cliente que lo recibimos y lo estamos verificando. No digas que el pago está confirmado." };
+
+    // Extracción de comprobante con visión (mejor esfuerzo; nunca confirma el pago automáticamente)
+    let extraction = null;
+    if (ctx.llm && ctx.llm.name !== "fake" && payment?.id) {
+      try {
+        extraction = await analyzeAndStoreReceipt(
+          { db: ctx.db, llm: ctx.llm },
+          {
+            orgId: ctx.orgId,
+            caseId: ctx.caseId,
+            paymentId: payment.id,
+            mediaPath: msg.media_path,
+            mediaMime: msg.media_mime,
+            caption: msg.body,
+          },
+        );
+      } catch {
+        // El comprobante ya quedó registrado para revisión manual.
+      }
+    }
+    return {
+      registrado: true,
+      ...(extraction ? { lectura_ia: extraction } : {}),
+      nota: "Dile al cliente que lo recibimos y lo estamos verificando. No digas que el pago está confirmado.",
+    };
   },
 };
 

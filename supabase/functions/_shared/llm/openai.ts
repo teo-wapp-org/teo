@@ -34,9 +34,12 @@ export const DEFAULT_OPENAI_CHEAP_MODEL = "gpt-6-luna";
 export const isReasoningModel = (m: string) => /^(gpt-([5-9]|\d\d)|o\d)/i.test(m);
 
 type OaToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+type OaUserPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string; detail?: "low" | "high" | "auto" } };
 type OaMessage =
   | { role: "system"; content: string }
-  | { role: "user"; content: string }
+  | { role: "user"; content: string | OaUserPart[] }
   | { role: "assistant"; content: string | null; tool_calls?: OaToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
@@ -102,8 +105,18 @@ export function toOpenAIMessages(system: LlmRequest["system"], messages: LlmMess
         out.push({ role: "tool", tool_call_id: r.tool_use_id, content: r.is_error ? `ERROR: ${r.content}` : r.content });
       }
     }
+    const images = m.content.filter((b) => b.type === "image_url") as Array<{ type: "image_url"; url: string; detail?: "low" | "high" | "auto" }>;
     const text = textFrom(m.content);
-    if (text) out.push({ role: "user", content: text });
+    if (images.length) {
+      const parts: OaUserPart[] = [];
+      if (text) parts.push({ type: "text", text });
+      for (const img of images) {
+        parts.push({ type: "image_url", image_url: { url: img.url, ...(img.detail ? { detail: img.detail } : {}) } });
+      }
+      out.push({ role: "user", content: parts });
+    } else if (text) {
+      out.push({ role: "user", content: text });
+    }
   }
   return out;
 }

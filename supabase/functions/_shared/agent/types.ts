@@ -45,6 +45,7 @@ export type Channel = "whatsapp" | "simulador";
 /** Contexto que el servidor inyecta a cada herramienta. El modelo nunca elige org ni caso. */
 export type ToolContext = {
   db: SupabaseClient;
+  llm?: LlmProvider;
   now: () => Date;
   orgId: string;
   caseId: string;

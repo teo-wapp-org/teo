@@ -57,11 +57,18 @@ export class AnthropicProvider implements LlmProvider {
       strict: true,
     }));
 
-    const messages = req.messages.map((m) =>
-      m.role === "system"
-        ? ({ role: "system", content: m.content } as Anthropic.Beta.BetaSystemMessageParam)
-        : ({ role: m.role, content: m.content } as Anthropic.Beta.BetaMessageParam)
-    );
+    const messages = req.messages.map((m) => {
+      if (m.role === "system") return { role: "system", content: m.content } as Anthropic.Beta.BetaSystemMessageParam;
+      if (m.role === "user" && Array.isArray(m.content)) {
+        const mapped = m.content.map((b) =>
+          b.type === "image_url" && typeof (b as { url?: unknown }).url === "string"
+            ? { type: "image", source: { type: "url", url: (b as { url: string }).url } }
+            : b
+        );
+        return { role: "user", content: mapped } as Anthropic.Beta.BetaMessageParam;
+      }
+      return { role: m.role, content: m.content } as Anthropic.Beta.BetaMessageParam;
+    });
 
     const res = await this.client.beta.messages.create(
       {

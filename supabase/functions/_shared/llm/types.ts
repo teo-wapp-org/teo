@@ -6,12 +6,13 @@
 export type LlmTask = "agent" | "suggest" | "cheap";
 
 export type LlmTextBlock = { type: "text"; text: string };
+export type LlmImageBlock = { type: "image_url"; url: string; detail?: "low" | "high" | "auto" };
 export type LlmToolUseBlock = { type: "tool_use"; id: string; name: string; input: unknown };
 export type LlmToolResultBlock = { type: "tool_result"; tool_use_id: string; content: string; is_error?: boolean };
 /** Bloques que el proveedor devuelve y deben reenviarse sin cambios (p. ej. thinking). */
 export type LlmOpaqueBlock = { type: string; [k: string]: unknown };
 
-export type LlmBlock = LlmTextBlock | LlmToolUseBlock | LlmToolResultBlock | LlmOpaqueBlock;
+export type LlmBlock = LlmTextBlock | LlmImageBlock | LlmToolUseBlock | LlmToolResultBlock | LlmOpaqueBlock;
 
 export type LlmMessage =
   | { role: "user"; content: string | LlmBlock[] }

@@ -11,6 +11,7 @@ import {
   summarizeRuns,
   type AgentRunRow,
   type HealthLevel,
+  type OrgMeta,
 } from "@/lib/admin/agent-health";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ const fmtUsd = (v: number) => (v > 0 && v < 0.01 ? `$${v.toFixed(4)}` : `$${v.to
 async function loadAgentHealthData(days: number) {
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const supabase = await createClient();
-  const [{ data: runsData }, { data: orgsData }] = await Promise.all([
+  const [{ data: runsData }, { data: orgsData }, { data: subsData }, { data: plansData }] = await Promise.all([
     supabase
       .from("agent_runs")
       .select("id, org_id, case_id, kind, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, latency_ms, tools, stop_reason, error, created_at")
@@ -41,10 +42,22 @@ async function loadAgentHealthData(days: number) {
       .order("created_at", { ascending: false })
       .limit(5000),
     supabase.from("organizations").select("id, name, slug"),
+    supabase.from("subscriptions").select("org_id, plan_id"),
+    supabase.from("plans").select("id, name, price_usd_month"),
   ]);
+
+  const planById = new Map((plansData ?? []).map((p) => [p.id, { name: p.name, price: Number(p.price_usd_month) }]));
+  const subByOrg = new Map((subsData ?? []).map((s) => [s.org_id, planById.get(s.plan_id) ?? null]));
+  const orgMap = new Map<string, OrgMeta>(
+    (orgsData ?? []).map((o) => {
+      const pl = subByOrg.get(o.id);
+      return [o.id, { name: o.name, slug: o.slug, planName: pl?.name ?? null, planPriceUsd: pl?.price ?? null }];
+    }),
+  );
+
   return {
     rows: (runsData ?? []) as AgentRunRow[],
-    orgMap: new Map((orgsData ?? []).map((o) => [o.id, { name: o.name, slug: o.slug }])),
+    orgMap,
   };
 }
 
@@ -183,12 +196,14 @@ export default async function AdminAgentHealthPage({ searchParams }: PageProps<"
                 <TableHeader>
                   <TableRow>
                     <TableHead>Comercio</TableHead>
+                    <TableHead>Plan</TableHead>
                     <TableHead className="text-right">Turnos</TableHead>
                     <TableHead className="text-right">p95</TableHead>
                     <TableHead className="text-right">Errores</TableHead>
                     <TableHead className="text-right">Escalamiento</TableHead>
                     <TableHead className="text-right">Cache hit</TableHead>
                     <TableHead className="text-right">Costo est.</TableHead>
+                    <TableHead className="text-right">% del plan</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -199,12 +214,24 @@ export default async function AdminAgentHealthPage({ searchParams }: PageProps<"
                           {o.orgName}
                         </Link>
                       </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {o.planName ? `${o.planName}${o.planPriceUsd ? ` ($${o.planPriceUsd})` : ""}` : "—"}
+                      </TableCell>
                       <TableCell className="text-right">{o.runs}</TableCell>
                       <TableCell className="text-right">{fmtMs(o.p95LatencyMs)}</TableCell>
                       <TableCell className="text-right">{o.errors} ({fmtPct(o.errorRate)})</TableCell>
                       <TableCell className="text-right">{fmtPct(o.escalationRate)}</TableCell>
                       <TableCell className="text-right">{fmtPct(o.cacheHitRate)}</TableCell>
                       <TableCell className="text-right font-semibold">{fmtUsd(o.costUsd)}</TableCell>
+                      <TableCell className="text-right">
+                        {o.costPctOfPlan === null ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : o.overBudget ? (
+                          <Badge variant="destructive">{fmtPct(o.costPctOfPlan)} (&gt; 20 %)</Badge>
+                        ) : (
+                          <span className="text-xs font-medium text-success-foreground">{fmtPct(o.costPctOfPlan)}</span>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
