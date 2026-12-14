@@ -63,6 +63,7 @@ export const SETTING_LABELS: Record<string, string> = {
   email: "Correo",
   branding: "Marca y soporte",
   billing: "Cobros a comercios",
+  exchange_rate: "Tasa de cambio (BCV)",
 };
 
 export const SECRET_LABELS: Record<string, string> = {

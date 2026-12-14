@@ -23,7 +23,7 @@ function windowStart(now = new Date()) {
 
 function formatDate(iso: string | null) {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guayaquil" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("es-VE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Caracas" }).format(new Date(iso));
 }
 
 export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[org]/configuracion/whatsapp">) {

@@ -71,6 +71,7 @@ describe("tablero", () => {
 describe("chat", () => {
   it("nombre visible del contacto", () => {
     expect(contactDisplayName({ name: " ", profile_name: "Ana WA", wa_id: "593991234567" })).toBe("Ana WA");
+    expect(contactDisplayName({ wa_id: "584121234567" })).toBe("+58 412 123 4567");
     expect(contactDisplayName({ wa_id: "593991234567" })).toBe("+593 99 123 4567");
     expect(formatPhone("15551234")).toBe("+15551234");
   });

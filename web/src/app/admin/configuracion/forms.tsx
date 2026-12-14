@@ -15,6 +15,7 @@ import {
   type BillingSettings,
   type BrandingSettings,
   type EmailSettings,
+  type ExchangeRateSettings,
   type MetaSettings,
   type PlacesSettings,
   type SettingKey,
@@ -251,21 +252,21 @@ export function BrandingForm({ initial, canEdit }: { initial: BrandingSettings; 
           <Field
             htmlFor="branding-support_whatsapp"
             label="WhatsApp de soporte (opcional)"
-            hint="Con código de país, por ejemplo +593 99 123 4567."
+            hint="Con código de país, por ejemplo +58 412 123 4567."
             error={errors.support_whatsapp}
           >
-            <TextInput {...field("support_whatsapp")} type="tel" defaultValue={initial.support_whatsapp ?? ""} placeholder="+593 99 123 4567" />
+            <TextInput {...field("support_whatsapp")} type="tel" defaultValue={initial.support_whatsapp ?? ""} placeholder="+58 412 123 4567" />
           </Field>
           <Field
             htmlFor="branding-support_hours"
             label="Horario de atención"
-            hint="Si lo dejas vacío se muestra el horario estándar (L–V 09:00–18:00 Ecuador)."
+            hint="Si lo dejas vacío se muestra el horario estándar (L–V 09:00–18:00)."
             error={errors.support_hours}
           >
             <TextInput
               {...field("support_hours")}
               defaultValue={initial.support_hours ?? ""}
-              placeholder="Lunes a viernes, 09:00 a 18:00 (Ecuador)"
+              placeholder="Lunes a viernes, 09:00 a 18:00 (Venezuela)"
             />
           </Field>
         </Section>
@@ -340,6 +341,54 @@ export function BillingForm({ initial, canEdit }: { initial: BillingSettings; ca
             </Field>
           </Section>
         </>
+      )}
+    </SettingForm>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Tasa de cambio BCV (#115)
+// ─────────────────────────────────────────────────────────────
+export function ExchangeRateForm({ initial, canEdit }: { initial: ExchangeRateSettings; canEdit: boolean }) {
+  return (
+    <SettingForm settingKey="exchange_rate" canEdit={canEdit} label="Ajustes de tasa de cambio BCV">
+      {({ field, errors }) => (
+        <Section
+          title="Tasa oficial BCV y respaldo manual"
+          description="Si la fuente externa falla, Teo usa automáticamente la última tasa BCV guardada o la tasa manual."
+        >
+          <Switch
+            id="exchange_rate-use_manual"
+            name="use_manual"
+            defaultChecked={initial.use_manual}
+            label="Usar tasa manual en lugar de la BCV automática"
+            description="Actívalo solo si necesitas fijar manualmente la tasa global."
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              htmlFor="exchange_rate-manual_rate"
+              label="Tasa manual / respaldo (Bs por USD)"
+              hint="Se usa si el interruptor está activo o si aún no hay tasa BCV sincronizada."
+              error={errors.manual_rate}
+            >
+              <TextInput
+                {...field("manual_rate")}
+                type="text"
+                inputMode="decimal"
+                defaultValue={initial.manual_rate != null ? String(initial.manual_rate) : ""}
+                placeholder="Ej. 51.25"
+              />
+            </Field>
+            <Field
+              htmlFor="exchange_rate-source"
+              label="Fuente de tasa BCV (JSON HTTPS)"
+              hint="Por defecto: https://ve.dolarapi.com/v1/dolares/oficial"
+              error={errors.source}
+            >
+              <TextInput {...field("source")} type="url" defaultValue={initial.source} spellCheck={false} />
+            </Field>
+          </div>
+        </Section>
       )}
     </SettingForm>
   );

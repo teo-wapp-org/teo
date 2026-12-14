@@ -61,7 +61,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
             <a href={`mailto:${supportEmail}`} className="transition-colors hover:text-foreground">Contacto</a>
           </nav>
         </div>
-        <p className="pb-8 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Teo. Hecho en Ecuador.</p>
+        <p className="pb-8 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Teo.</p>
       </footer>
 
       <CookieBanner />

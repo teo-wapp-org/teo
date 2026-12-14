@@ -309,7 +309,9 @@ export type Database = {
       }
       business_profiles: {
         Row: {
+          custom_exchange_rate: number | null
           description: string | null
+          exchange_rate_mode: string
           faqs: Json
           google_place_id: string | null
           instagram: string | null
@@ -323,7 +325,9 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          custom_exchange_rate?: number | null
           description?: string | null
+          exchange_rate_mode?: string
           faqs?: Json
           google_place_id?: string | null
           instagram?: string | null
@@ -337,7 +341,9 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          custom_exchange_rate?: number | null
           description?: string | null
+          exchange_rate_mode?: string
           faqs?: Json
           google_place_id?: string | null
           instagram?: string | null
@@ -761,6 +767,7 @@ export type Database = {
           created_at: string
           currency: string
           delivery: Json
+          exchange_rate: number | null
           id: string
           notes: string | null
           org_id: string
@@ -769,6 +776,7 @@ export type Database = {
           store_id: string | null
           subtotal: number
           total: number
+          total_bs: number | null
           updated_at: string
         }
         Insert: {
@@ -966,14 +974,17 @@ export type Database = {
       payments: {
         Row: {
           ai_extraction: Json | null
+          amount_bs: number | null
           created_at: string
           declared_amount: number | null
+          exchange_rate: number | null
           id: string
           order_id: string
           org_id: string
           payment_method_id: string | null
           receipt_message_id: string | null
           receipt_path: string | null
+          reference: string | null
           rejection_reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1936,7 +1947,14 @@ export type Database = {
       order_status: "borrador" | "confirmado" | "pagado" | "cancelado"
       org_role: "owner" | "admin" | "operador"
       org_status: "onboarding" | "activo" | "suspendido"
-      payment_method_type: "transferencia" | "efectivo" | "link" | "otro"
+      payment_method_type:
+        | "transferencia"
+        | "pago_movil"
+        | "zelle"
+        | "cripto"
+        | "efectivo"
+        | "link"
+        | "otro"
       payment_status: "pendiente" | "confirmado" | "rechazado"
       platform_role: "superadmin" | "soporte"
       subscription_status: "trial" | "active" | "past_due" | "canceled"

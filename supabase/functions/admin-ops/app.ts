@@ -208,7 +208,7 @@ export function createAdminOpsApp(deps: AdminOpsDeps) {
       const res = await f("https://places.googleapis.com/v1/places:searchText", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "places.id" },
-        body: JSON.stringify({ textQuery: "Malecón 2000 Guayaquil", languageCode: "es", regionCode: "EC", pageSize: 1 }),
+        body: JSON.stringify({ textQuery: "Plaza Bolívar Caracas", languageCode: "es", regionCode: "VE", pageSize: 1 }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       const body = await readJson(res);

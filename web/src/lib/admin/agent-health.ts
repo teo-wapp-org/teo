@@ -191,8 +191,8 @@ export function summarizeRuns(rows: AgentRunRow[]): HealthSummary {
   };
 }
 
-function dayKeyEcuador(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date(iso));
+function dayKeyLocal(iso: string, timeZone = "America/Caracas"): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(iso));
 }
 
 function shortDayLabel(dayKey: string): string {
@@ -204,10 +204,10 @@ export function groupByDay(rows: AgentRunRow[], days: number, now = new Date()):
   const buckets = new Map<string, AgentRunRow[]>();
   for (let i = days - 1; i >= 0; i--) {
     const dt = new Date(now.getTime() - i * 86_400_000);
-    buckets.set(dayKeyEcuador(dt.toISOString()), []);
+    buckets.set(dayKeyLocal(dt.toISOString()), []);
   }
   for (const r of rows) {
-    const key = dayKeyEcuador(r.created_at);
+    const key = dayKeyLocal(r.created_at);
     const list = buckets.get(key);
     if (list) list.push(r);
   }

@@ -173,6 +173,7 @@ export function contactDisplayName(c: { name?: string | null; profile_name?: str
 export function formatPhone(waId: string | null | undefined): string {
   if (!waId) return "";
   const d = waId.replace(/\D/g, "");
+  if (d.startsWith("58") && d.length === 12) return `+58 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
   if (d.startsWith("593") && d.length === 12) return `+593 ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
   return `+${d}`;
 }

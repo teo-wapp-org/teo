@@ -1,9 +1,11 @@
-/** Formateos del panel (es-EC, USD, America/Guayaquil). Puros: sirven en servidor, cliente y tests. */
+/** Formateos del panel (es-VE, USD, America/Caracas por defecto; respeta la zona de cada comercio). Puros: sirven en servidor, cliente y tests. */
 
-export const TZ = "America/Guayaquil";
+export const TZ = "America/Caracas";
+export const LOCALE = "es-VE";
 
-const money = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const moneyCompact = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const moneyCompact = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const bsFmt = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function formatMoney(n: number | string | null | undefined, opts: { compact?: boolean } = {}): string {
   const v = Number(n ?? 0);
@@ -11,8 +13,14 @@ export function formatMoney(n: number | string | null | undefined, opts: { compa
   return (opts.compact ? moneyCompact : money).format(v);
 }
 
+export function formatBs(n: number | string | null | undefined): string {
+  const v = Number(n ?? 0);
+  if (!Number.isFinite(v)) return "—";
+  return `Bs ${bsFmt.format(v)}`;
+}
+
 export function formatNumber(n: number): string {
-  return new Intl.NumberFormat("es-EC").format(n);
+  return new Intl.NumberFormat(LOCALE).format(n);
 }
 
 export function formatPercent(ratio: number | null): string {
@@ -44,13 +52,13 @@ export function daysAgoIso(days: number, now = Date.now()): string {
   return new Date(now - days * 86_400_000).toISOString();
 }
 
-export function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat("es-EC", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+export function formatTime(iso: string, timeZone = TZ): string {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
 }
 
-export function formatDate(iso: string, opts: { withTime?: boolean } = {}): string {
-  return new Intl.DateTimeFormat("es-EC", {
-    timeZone: TZ,
+export function formatDate(iso: string, opts: { withTime?: boolean; timeZone?: string } = {}): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: opts.timeZone ?? TZ,
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -59,14 +67,47 @@ export function formatDate(iso: string, opts: { withTime?: boolean } = {}): stri
 }
 
 /** Clave de día (YYYY-MM-DD) en la zona del comercio. */
-export function dayKey(iso: string | Date): string {
+export function dayKey(iso: string | Date, timeZone = TZ): string {
   const d = typeof iso === "string" ? new Date(iso) : iso;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-/** Inicio del día actual en Guayaquil (UTC-5, sin horario de verano) como ISO. */
-export function startOfTodayIso(now = new Date()): string {
-  return new Date(`${dayKey(now)}T00:00:00-05:00`).toISOString();
+/** Offset UTC (minutos) de una zona IANA en una fecha dada. */
+function tzOffsetMinutes(date: Date, timeZone: string): number {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
+  const asUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return Math.round((asUtc - date.getTime()) / 60_000);
+}
+
+/** Inicio del día actual en la zona del comercio (por defecto America/Caracas, UTC-4) como ISO. */
+export function startOfTodayIso(now = new Date(), timeZone = TZ): string {
+  const key = dayKey(now, timeZone);
+  const offsetMin = tzOffsetMinutes(now, timeZone);
+  const sign = offsetMin >= 0 ? "+" : "-";
+  const abs = Math.abs(offsetMin);
+  const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+  const mm = String(abs % 60).padStart(2, "0");
+  return new Date(`${key}T00:00:00${sign}${hh}:${mm}`).toISOString();
 }
 
 export function truncate(s: string | null | undefined, n: number): string {

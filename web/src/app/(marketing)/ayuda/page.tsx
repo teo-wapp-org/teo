@@ -99,7 +99,7 @@ export default async function AyudaPage() {
                 <h3 className="text-lg font-semibold">Horario de atención</h3>
                 <p className="text-sm font-medium text-foreground">{supportHours}</p>
                 <p className="text-xs text-muted-foreground">
-                  Zona horaria America/Guayaquil (ECT). Fuera de horario recibimos tu mensaje y lo atendemos a primera hora hábil.
+                  Zona horaria America/Caracas (VET). Fuera de horario recibimos tu mensaje y lo atendemos a primera hora hábil.
                 </p>
               </div>
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

@@ -59,7 +59,7 @@ const modelId = (label: string) =>
 // ─────────────────────────────────────────────────────────────
 // Ajustes de plataforma (admin_set_setting)
 // ─────────────────────────────────────────────────────────────
-export const SETTING_KEYS = ["ai", "meta", "signup", "places", "email", "branding", "billing"] as const;
+export const SETTING_KEYS = ["ai", "meta", "signup", "places", "email", "branding", "billing", "exchange_rate"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export const AI_PROVIDERS = ["openai", "gemini", "anthropic", "fake"] as const;
@@ -138,7 +138,7 @@ const optWhatsapp = z
   .trim()
   .optional()
   .transform((v) => (v && v.length > 0 ? v : null))
-  .refine((v) => v === null || /^\+?[\d\s()-]{8,20}$/.test(v), "Ingresa un número válido con código de país (ej. +593 99 123 4567)");
+  .refine((v) => v === null || /^\+?[\d\s()-]{8,20}$/.test(v), "Ingresa un número válido con código de país (ej. +58 412 123 4567)");
 
 const optHours = z
   .string()
@@ -175,6 +175,26 @@ export const BillingSettingSchema = z.object({
   instructions: optText(500),
 });
 
+const optRate = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? Number(v.replace(",", ".")) : null))
+  .refine((v) => v === null || (Number.isFinite(v) && v > 0 && v <= 1_000_000), "Ingresa una tasa válida mayor a 0")
+  .transform((v) => (v === null ? null : Number(v.toFixed(4))));
+
+export const ExchangeRateSettingSchema = z.object({
+  use_manual: bool,
+  manual_rate: optRate,
+  source: z
+    .string()
+    .trim()
+    .url("Usa una URL válida (https://...)")
+    .max(200)
+    .optional()
+    .default("https://ve.dolarapi.com/v1/dolares/oficial"),
+});
+
 export const SETTING_SCHEMAS = {
   ai: AiSettingSchema,
   meta: MetaSettingSchema,
@@ -183,6 +203,7 @@ export const SETTING_SCHEMAS = {
   email: EmailSettingSchema,
   branding: BrandingSettingSchema,
   billing: BillingSettingSchema,
+  exchange_rate: ExchangeRateSettingSchema,
 } as const;
 
 export type AiSettings = {
@@ -215,6 +236,13 @@ export type BillingSettings = {
   extra_pack_price_usd: number;
   instructions: string | null;
 };
+export type ExchangeRateSettings = {
+  bcv_rate: number | null;
+  manual_rate: number | null;
+  use_manual: boolean;
+  source: string;
+  updated_at: string | null;
+};
 export type PlatformSettings = {
   ai: AiSettings;
   meta: MetaSettings;
@@ -223,6 +251,7 @@ export type PlatformSettings = {
   email: EmailSettings;
   branding: BrandingSettings;
   billing: BillingSettings;
+  exchange_rate: ExchangeRateSettings;
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -246,6 +275,13 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     extra_pack_messages: 500,
     extra_pack_price_usd: 9,
     instructions: null,
+  },
+  exchange_rate: {
+    bcv_rate: null,
+    manual_rate: null,
+    use_manual: false,
+    source: "https://ve.dolarapi.com/v1/dolares/oficial",
+    updated_at: null,
   },
 };
 
@@ -368,8 +404,8 @@ const optDate = z
   .optional()
   .transform((v) => (v ? v : null))
   .refine((v) => v == null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Fecha inválida")
-  // Fin del día en Ecuador (UTC-5, sin horario de verano)
-  .transform((v) => (v ? `${v}T23:59:59-05:00` : null));
+  // Fin del día en Venezuela (UTC-4, sin horario de verano)
+  .transform((v) => (v ? `${v}T23:59:59-04:00` : null));
 
 export const SubscriptionSchema = z
   .object({
@@ -381,10 +417,10 @@ export const SubscriptionSchema = z
   })
   .refine((v) => v.status !== "trial" || v.trial_ends_at != null, { message: "Indica hasta cuándo dura la prueba", path: ["trial_ends_at"] });
 
-/** ISO → "YYYY-MM-DD" en hora de Ecuador (para inputs type=date). */
-export function toDateInput(iso: string | null | undefined): string {
+/** ISO → "YYYY-MM-DD" en la zona horaria indicada (por defecto America/Caracas, para inputs type=date). */
+export function toDateInput(iso: string | null | undefined, timeZone = "America/Caracas"): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 }
 
 // ─────────────────────────────────────────────────────────────

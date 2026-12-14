@@ -19,7 +19,7 @@ export const RECEIPT_JSON_SCHEMA = {
   type: "object",
   properties: {
     monto: { type: ["number", "null"], description: "Monto en USD (ej. 20.5), o null si no se lee" },
-    banco: { type: ["string", "null"], description: "Banco o billetera (ej. Banco Pichincha, Banco Guayaquil, Produbanco, DeUna), o null" },
+    banco: { type: ["string", "null"], description: "Banco o billetera (ej. Banesco, Mercantil, Banco de Venezuela, Provincial, Bancamiga, Pago Móvil, Zelle, Binance Pay, Banco Pichincha), o null" },
     fecha: { type: ["string", "null"], description: "Fecha del comprobante (YYYY-MM-DD o texto breve), o null" },
     referencia: { type: ["string", "null"], description: "Número de comprobante o referencia, o null" },
     confianza: { type: "string", enum: ["alta", "media", "baja"] },
@@ -28,7 +28,7 @@ export const RECEIPT_JSON_SCHEMA = {
   additionalProperties: false,
 };
 
-const RECEIPT_SYSTEM = `Eres un extractor de comprobantes bancarios de Ecuador (Banco Pichincha, Banco Guayaquil, Produbanco, Banco Pacífico, Banco Bolivariano, DeUna, Payphone, etc.).
+const RECEIPT_SYSTEM = `Eres un extractor de comprobantes de pago (Pago Móvil, transferencias bancarias de Venezuela como Banesco, Mercantil, BDV, Provincial, Bancamiga, BNC; Zelle; Binance Pay / USDT; y bancos de Latinoamérica).
 Extrae únicamente los datos visibles del comprobante. Si un dato no se ve o no es un comprobante válido, devuelve null en ese campo y confianza "baja". Nunca inventes cifras.`;
 
 export function parseReceiptExtraction(rawText: string): ReceiptExtraction | null {

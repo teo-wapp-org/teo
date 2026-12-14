@@ -4,6 +4,7 @@
  * que el superadmin administra desde /admin. Si la DB falla, valores por defecto conservadores.
  */
 import { DEFAULT_BILLING_CONFIG, parseBillingConfig, type PublicBillingConfig } from "@/lib/billing";
+import { DEFAULT_EXCHANGE_RATE_CONFIG, parseExchangeRateConfig, type ExchangeRateConfig } from "@/lib/exchange-rate";
 
 export type PublicPlatformConfig = {
   signup_enabled: boolean;
@@ -17,6 +18,7 @@ export type PublicPlatformConfig = {
   support_whatsapp: string | null;
   support_hours: string | null;
   billing: PublicBillingConfig;
+  exchange_rate: ExchangeRateConfig;
 };
 
 export const DEFAULT_PUBLIC_CONFIG: PublicPlatformConfig = {
@@ -31,6 +33,7 @@ export const DEFAULT_PUBLIC_CONFIG: PublicPlatformConfig = {
   support_whatsapp: null,
   support_hours: null,
   billing: DEFAULT_BILLING_CONFIG,
+  exchange_rate: DEFAULT_EXCHANGE_RATE_CONFIG,
 };
 
 export function parsePublicConfig(raw: unknown): PublicPlatformConfig {
@@ -50,5 +53,6 @@ export function parsePublicConfig(raw: unknown): PublicPlatformConfig {
     support_whatsapp: str(r.support_whatsapp),
     support_hours: str(r.support_hours),
     billing: parseBillingConfig(r.billing),
+    exchange_rate: parseExchangeRateConfig(r.exchange_rate),
   };
 }

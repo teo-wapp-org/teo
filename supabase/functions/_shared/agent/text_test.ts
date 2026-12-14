@@ -32,12 +32,13 @@ Deno.test("sanitizeReply: formato WhatsApp y URLs permitidas", () => {
   assertEquals(sanitizeReply("x".repeat(5000)).length, 1200);
 });
 
-Deno.test("horarios en America/Guayaquil", () => {
+Deno.test("horarios en America/Caracas (defecto) y zona explícita", () => {
   const hours = { lun: [{ open: "09:00", close: "18:00" }] };
-  // lunes 2026-11-23 15:00 UTC = 10:00 en Guayaquil (UTC-5)
-  assertEquals(isOpenNow(hours, new Date("2026-11-23T15:00:00Z")), true);
-  // lunes 2026-11-23 13:00 UTC = 08:00 en Guayaquil
-  assertEquals(isOpenNow(hours, new Date("2026-11-23T13:00:00Z")), false);
+  // lunes 2026-11-23 13:00 UTC = 09:00 en Caracas (UTC-4, abierto) y 08:00 en Guayaquil (UTC-5, cerrado)
+  assertEquals(isOpenNow(hours, new Date("2026-11-23T13:00:00Z")), true);
+  assertEquals(isOpenNow(hours, new Date("2026-11-23T13:00:00Z"), "America/Guayaquil"), false);
+  // lunes 2026-11-23 12:00 UTC = 08:00 en Caracas (cerrado)
+  assertEquals(isOpenNow(hours, new Date("2026-11-23T12:00:00Z")), false);
   assertEquals(isOpenNow({}, new Date()), null);
   assertStringIncludes(formatHours(hours), "Lun 09:00-18:00");
 });

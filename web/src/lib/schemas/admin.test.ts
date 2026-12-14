@@ -138,15 +138,15 @@ describe("planes", () => {
 
 describe("comercios y equipo", () => {
   const id = "6f1c1d1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
-  it("suscripción: fechas al fin del día en Ecuador y prueba con fecha", () => {
+  it("suscripción: fechas al fin del día en Venezuela y prueba con fecha", () => {
     const r = SubscriptionSchema.parse({ orgId: id, plan: "pro", status: "trial", trial_ends_at: "2026-12-31", period_end: "" });
-    expect(r.trial_ends_at).toBe("2026-12-31T23:59:59-05:00");
+    expect(r.trial_ends_at).toBe("2026-12-31T23:59:59-04:00");
     expect(r.period_end).toBeNull();
     expect(SubscriptionSchema.safeParse({ orgId: id, plan: "pro", status: "trial" }).success).toBe(false);
     expect(SubscriptionSchema.safeParse({ orgId: id, plan: "pro", status: "active" }).success).toBe(true);
   });
 
-  it("toDateInput usa la zona de Ecuador", () => {
+  it("toDateInput usa la zona de Venezuela (America/Caracas)", () => {
     expect(toDateInput("2027-01-01T03:00:00Z")).toBe("2026-12-31");
     expect(toDateInput(null)).toBe("");
   });

@@ -114,3 +114,37 @@ export async function applyAuthEmails(input: { templates?: boolean; smtp?: boole
   if (!parsed.success) return { ok: false, detail: "Datos inválidos." };
   return toAuthState(await invokeAdminOps("auth-emails", { method: "POST", body: parsed.data }));
 }
+
+/** Consulta la fuente configurada de tasa oficial BCV y actualiza `platform_settings.exchange_rate` (#115). */
+export async function syncBcvRateAction(): Promise<ActionState> {
+  const sa = await requireSuperadmin();
+  if (sa.error) return fail(sa.error);
+
+  const { data: rawCfg } = await sa.supabase.rpc("admin_get_platform_config");
+  const settings = (rawCfg && typeof rawCfg === "object" ? (rawCfg as { settings?: Record<string, unknown> }).settings : {}) ?? {};
+  const er = (settings.exchange_rate && typeof settings.exchange_rate === "object" ? settings.exchange_rate : {}) as Record<string, unknown>;
+  const source = typeof er.source === "string" && er.source.startsWith("https://")
+    ? er.source
+    : "https://ve.dolarapi.com/v1/dolares/oficial";
+
+  try {
+    const res = await fetch(source, { signal: AbortSignal.timeout(8_000), cache: "no-store" });
+    if (!res.ok) return fail(`La fuente BCV respondió HTTP ${res.status}. Puedes usar la tasa manual como respaldo.`);
+    const json = (await res.json()) as Record<string, unknown>;
+    const rawRate = json.promedio ?? json.precio ?? json.rate ?? (json.monitors as Record<string, { price?: number }> | undefined)?.bcv?.price;
+    const rate = Number(rawRate);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      return fail("La fuente no devolvió una tasa numérica válida. Configura una tasa manual de respaldo.");
+    }
+    const clean = Number(rate.toFixed(4));
+    const { error } = await sa.supabase.rpc("admin_set_setting", {
+      p_key: "exchange_rate",
+      p_value: { bcv_rate: clean, updated_at: new Date().toISOString() } as Json,
+    });
+    if (error) return fail(translateAdminError(error));
+    revalidate();
+    return done(`Tasa BCV actualizada: Bs ${clean.toLocaleString("es-VE")} / USD.`);
+  } catch {
+    return fail("No se pudo conectar con la fuente BCV. Se mantiene la última tasa conocida o manual.");
+  }
+}

@@ -266,7 +266,7 @@ export default async function AdminAgentHealthPage({ searchParams }: PageProps<"
                   {recentErrors.map((r) => (
                     <TableRow key={r.id}>
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        {new Date(r.created_at).toLocaleString("es-EC", { timeZone: "America/Guayaquil" })}
+                        {new Date(r.created_at).toLocaleString("es-VE", { timeZone: "America/Caracas" })}
                       </TableCell>
                       <TableCell className="font-medium">{orgMap.get(r.org_id)?.name ?? r.org_id.slice(0, 8)}</TableCell>
                       <TableCell className="text-xs">{r.model ?? "—"}</TableCell>
