@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Wrapper de la CLI de Supabase para el proyecto Teo.
-# Usa el token de la cuenta de Teo guardado en el Llavero de macOS,
+# En macOS usa el token guardado en el Llavero; en Linux usa ~/.config/teo/<service> (permisos 600),
 # sin tocar el login global (que puede seguir apuntando a otra cuenta).
 #
 # Uso:   ./scripts/supa <comando de supabase>
@@ -11,13 +11,28 @@
 set -euo pipefail
 
 SERVICE="teo-supabase-access-token"
+TOKEN_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/teo/$SERVICE"
 
-if ! TOKEN="$(security find-generic-password -a "$USER" -s "$SERVICE" -w 2>/dev/null)"; then
-  echo "No hay token de Supabase de Teo en el Llavero." >&2
+read_token() {
+  if command -v security >/dev/null 2>&1; then
+    security find-generic-password -a "$USER" -s "$SERVICE" -w 2>/dev/null
+  elif [[ -f "$TOKEN_FILE" ]]; then
+    tr -d '\r\n' < "$TOKEN_FILE"
+  else
+    return 1
+  fi
+}
+
+if ! TOKEN="$(read_token)" || [[ -z "$TOKEN" ]]; then
+  echo "No hay token de Supabase de Teo configurado." >&2
   echo "Genéralo en https://supabase.com/dashboard/account/tokens (cuenta de Teo) y ejecuta:" >&2
   echo "  ./scripts/supa-set-token sbp_xxx" >&2
   exit 1
 fi
 
 cd "$(dirname "$0")/.."
-SUPABASE_ACCESS_TOKEN="$TOKEN" exec supabase "$@"
+if command -v supabase >/dev/null 2>&1; then
+  SUPABASE_ACCESS_TOKEN="$TOKEN" exec supabase "$@"
+else
+  SUPABASE_ACCESS_TOKEN="$TOKEN" exec npx --yes supabase@latest "$@"
+fi

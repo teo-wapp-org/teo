@@ -46,8 +46,24 @@ describe("ajustes", () => {
       trial_days: 0,
     });
     expect(SignupSettingSchema.safeParse({ trial_plan: "negocio", trial_days: "200" }).success).toBe(false);
-    expect(BrandingSettingSchema.parse({ support_email: " Hola@Teo.EC " })).toEqual({ support_email: "hola@teo.ec" });
+    expect(BrandingSettingSchema.parse({ support_email: " Hola@Teo.EC " })).toEqual({
+      support_email: "hola@teo.ec",
+      support_whatsapp: null,
+      support_hours: null,
+    });
+    expect(
+      BrandingSettingSchema.parse({
+        support_email: "soporte@soyteo.app",
+        support_whatsapp: "+593 99 123 4567",
+        support_hours: "L-V 09:00-18:00",
+      }),
+    ).toEqual({
+      support_email: "soporte@soyteo.app",
+      support_whatsapp: "+593 99 123 4567",
+      support_hours: "L-V 09:00-18:00",
+    });
     expect(BrandingSettingSchema.safeParse({ support_email: "nope" }).success).toBe(false);
+    expect(BrandingSettingSchema.safeParse({ support_whatsapp: "123" }).success).toBe(false);
   });
 
   it("secretos: mínimo 8 caracteres y nombre conocido", () => {

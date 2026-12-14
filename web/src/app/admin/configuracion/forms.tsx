@@ -243,9 +243,29 @@ export function BrandingForm({ initial, canEdit }: { initial: BrandingSettings; 
   return (
     <SettingForm settingKey="branding" canEdit={canEdit} label="Ajustes de marca y soporte">
       {({ field, errors }) => (
-        <Section title="Soporte" description="Se muestra a los comercios cuando necesitan ayuda.">
+        <Section title="Soporte" description="Canales y horario visibles en el Centro de Ayuda, el panel del comercio y la landing.">
           <Field htmlFor="branding-support_email" label="Correo de soporte" error={errors.support_email}>
-            <TextInput {...field("support_email")} type="email" defaultValue={initial.support_email ?? ""} placeholder="soporte@teo.ec" />
+            <TextInput {...field("support_email")} type="email" defaultValue={initial.support_email ?? ""} placeholder="soporte@soyteo.app" />
+          </Field>
+          <Field
+            htmlFor="branding-support_whatsapp"
+            label="WhatsApp de soporte (opcional)"
+            hint="Con código de país, por ejemplo +593 99 123 4567."
+            error={errors.support_whatsapp}
+          >
+            <TextInput {...field("support_whatsapp")} type="tel" defaultValue={initial.support_whatsapp ?? ""} placeholder="+593 99 123 4567" />
+          </Field>
+          <Field
+            htmlFor="branding-support_hours"
+            label="Horario de atención"
+            hint="Si lo dejas vacío se muestra el horario estándar (L–V 09:00–18:00 Ecuador)."
+            error={errors.support_hours}
+          >
+            <TextInput
+              {...field("support_hours")}
+              defaultValue={initial.support_hours ?? ""}
+              placeholder="Lunes a viernes, 09:00 a 18:00 (Ecuador)"
+            />
           </Field>
         </Section>
       )}

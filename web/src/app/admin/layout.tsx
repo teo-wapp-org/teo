@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, CreditCard, ScrollText, Settings, UsersRound } from "lucide-react";
+import { Activity, Building2, CreditCard, ScrollText, Settings, UsersRound } from "lucide-react";
 import { MobileShell, type ShellItem } from "@/components/app/mobile-shell";
 import { OrgSwitcher } from "@/components/app/org-switcher";
 import { SidebarLink } from "@/components/app/sidebar-link";
@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const items: ShellItem[] = [
     { href: "/admin", label: "Comercios", icon: <Building2 aria-hidden />, exact: true, also: ["/admin/comercios"] },
+    { href: "/admin/salud", label: "Salud IA", icon: <Activity aria-hidden /> },
     { href: "/admin/configuracion", label: "Configuración", shortLabel: "Config.", icon: <Settings aria-hidden /> },
     { href: "/admin/planes", label: "Planes", icon: <CreditCard aria-hidden /> },
     { href: "/admin/equipo", label: "Equipo Teo", shortLabel: "Equipo", icon: <UsersRound aria-hidden /> },
@@ -34,7 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="flex min-h-full flex-1">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-sidebar p-4 text-sidebar-foreground md:flex">
         <Link href="/admin" className="flex items-center gap-2 px-2 pt-1">
-          <Image src="/brand/logo-oscuro.png" alt="Teo" width={600} height={271} className="h-8 w-auto" />
+          <Image src="/brand/logo-oscuro.svg" alt="Teo" width={640} height={240} className="h-8 w-auto" />
           <span className="rounded bg-sidebar-primary px-1.5 py-0.5 text-[10px] font-bold uppercase text-sidebar-primary-foreground">Admin</span>
         </Link>
         {switcher}

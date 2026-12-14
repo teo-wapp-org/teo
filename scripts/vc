@@ -1,14 +1,29 @@
 #!/usr/bin/env bash
-# Wrapper de la CLI de Vercel para Teo. Usa el token de Vercel de Teo guardado en el Llavero de macOS.
+# Wrapper de la CLI de Vercel para Teo.
+# En macOS usa el token en el Llavero; en Linux usa ~/.config/teo/<service> (permisos 600).
 # Uso: ./scripts/vc <comando de vercel>    Ej.: ./scripts/vc ls   ·   ./scripts/vc env ls
 # Guardar o rotar el token: ./scripts/vc-set-token <token>
 set -euo pipefail
+
 SERVICE="teo-vercel-token"
-if ! TOKEN="$(security find-generic-password -a "$USER" -s "$SERVICE" -w 2>/dev/null)"; then
-  echo "No hay token de Vercel de Teo en el Llavero." >&2
+TOKEN_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/teo/$SERVICE"
+
+read_token() {
+  if command -v security >/dev/null 2>&1; then
+    security find-generic-password -a "$USER" -s "$SERVICE" -w 2>/dev/null
+  elif [[ -f "$TOKEN_FILE" ]]; then
+    tr -d '\r\n' < "$TOKEN_FILE"
+  else
+    return 1
+  fi
+}
+
+if ! TOKEN="$(read_token)" || [[ -z "$TOKEN" ]]; then
+  echo "No hay token de Vercel de Teo configurado." >&2
   echo "Créalo en https://vercel.com/account/settings/tokens (scope: el team de Teo) y ejecuta:" >&2
   echo "  ./scripts/vc-set-token <token>" >&2
   exit 1
 fi
+
 cd "$(dirname "$0")/../web"
 exec npx --yes vercel@latest --token "$TOKEN" "$@"

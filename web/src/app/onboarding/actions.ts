@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type OnboardingState = { error?: string };
@@ -12,6 +13,7 @@ const Schema = z.object({
 });
 
 export async function createOrganization(_: OnboardingState, formData: FormData): Promise<OnboardingState> {
+  await requireUser();
   const parsed = Schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 

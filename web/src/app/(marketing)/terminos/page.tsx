@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { getPublicConfig } from "@/lib/data/public-config";
+import { DEFAULT_SUPPORT_EMAIL } from "@/lib/support";
 import { LegalPage } from "../legal-page";
 
 export const metadata: Metadata = { title: "Términos de servicio" };
 
-export default function TerminosPage() {
+export default async function TerminosPage() {
+  const pub = await getPublicConfig();
+  const supportEmail = pub.support_email ?? DEFAULT_SUPPORT_EMAIL;
+
   return (
     <LegalPage title="Términos de servicio" updated="20 de noviembre de 2026">
       <p>Al crear una cuenta en Teo aceptas estos términos. Si no estás de acuerdo, no uses el servicio.</p>
@@ -50,7 +55,7 @@ export default function TerminosPage() {
       <h2>9. Ley aplicable</h2>
       <p>Estos términos se rigen por las leyes de la República del Ecuador.</p>
       <h2>10. Contacto</h2>
-      <p><a className="underline" href="mailto:teowapp@gmail.com">teowapp@gmail.com</a></p>
+      <p><a className="underline" href={`mailto:${supportEmail}`}>{supportEmail}</a></p>
     </LegalPage>
   );
 }

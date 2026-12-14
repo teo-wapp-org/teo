@@ -1,7 +1,28 @@
 #!/usr/bin/env bash
-# Guarda (o reemplaza) en el Llavero el token de Vercel de Teo. Uso: ./scripts/vc-set-token <token>
+# Guarda (o reemplaza) el token de Vercel de Teo
+# (en el Llavero en macOS, o en ~/.config/teo/ con permisos 600 en Linux).
+# Uso: ./scripts/vc-set-token <token>
 set -euo pipefail
+
+SERVICE="teo-vercel-token"
 TOKEN="${1:?Uso: ./scripts/vc-set-token <token>}"
-security add-generic-password -U -a "$USER" -s "teo-vercel-token" -l "Teo · Vercel CLI" -w "$TOKEN"
-echo "Token guardado en el Llavero (teo-vercel-token). Probando acceso…"
-"$(dirname "$0")/vc" project ls >/dev/null && echo "OK: el token tiene acceso al proyecto."
+
+if command -v security >/dev/null 2>&1; then
+  security add-generic-password -U -a "$USER" -s "$SERVICE" -l "Teo · Vercel CLI" -w "$TOKEN"
+  echo "Token guardado en el Llavero ($SERVICE). Probando acceso…"
+else
+  DIR="${XDG_CONFIG_HOME:-$HOME/.config}/teo"
+  mkdir -p "$DIR"
+  chmod 700 "$DIR"
+  umask 077
+  printf '%s' "$TOKEN" > "$DIR/$SERVICE"
+  chmod 600 "$DIR/$SERVICE"
+  echo "Token guardado en $DIR/$SERVICE (600). Probando acceso…"
+fi
+
+if [[ -f "$(dirname "$0")/../web/.vercel/project.json" ]]; then
+  "$(dirname "$0")/vc" ls >/dev/null && echo "OK: el token tiene acceso al proyecto."
+else
+  curl -sf -H "Authorization: Bearer $TOKEN" https://api.vercel.com/v9/projects >/dev/null \
+    && echo "OK: el token tiene acceso al proyecto."
+fi

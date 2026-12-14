@@ -1,0 +1,28 @@
+name: Historia / Tarea
+description: Proponer una nueva historia técnica, de producto o de operación.
+labels: ["historia"]
+body:
+  - type: input
+    id: epic
+    attributes:
+      label: Épica relacionada
+      placeholder: "Ej. #38"
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Qué problema resuelve y por qué importa ahora.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Criterios de aceptación
+      placeholder: "- Condición verificable 1\n- Condición verificable 2"
+    validations:
+      required: true
+  - type: textarea
+    id: subtasks
+    attributes:
+      label: Subtareas
+      placeholder: "- [ ] Subtarea 1\n- [ ] Subtarea 2"

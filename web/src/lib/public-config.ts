@@ -12,6 +12,8 @@ export type PublicPlatformConfig = {
   whatsapp_manual_connection: boolean;
   places_available: boolean;
   support_email: string | null;
+  support_whatsapp: string | null;
+  support_hours: string | null;
 };
 
 export const DEFAULT_PUBLIC_CONFIG: PublicPlatformConfig = {
@@ -23,6 +25,8 @@ export const DEFAULT_PUBLIC_CONFIG: PublicPlatformConfig = {
   whatsapp_manual_connection: true,
   places_available: false,
   support_email: null,
+  support_whatsapp: null,
+  support_hours: null,
 };
 
 export function parsePublicConfig(raw: unknown): PublicPlatformConfig {
@@ -39,5 +43,7 @@ export function parsePublicConfig(raw: unknown): PublicPlatformConfig {
     whatsapp_manual_connection: bool(r.whatsapp_manual_connection, DEFAULT_PUBLIC_CONFIG.whatsapp_manual_connection),
     places_available: bool(r.places_available, DEFAULT_PUBLIC_CONFIG.places_available),
     support_email: str(r.support_email),
+    support_whatsapp: str(r.support_whatsapp),
+    support_hours: str(r.support_hours),
   };
 }

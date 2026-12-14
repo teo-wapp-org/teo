@@ -92,7 +92,7 @@ export function MobileShell({
         <SheetContent side="left" className="w-[85vw] max-w-xs gap-5 overflow-y-auto border-sidebar-border bg-sidebar p-4 text-sidebar-foreground">
           <SheetTitle className="sr-only">Menú</SheetTitle>
           <Link href={homeHref} className="px-2 pt-1">
-            <Image src="/brand/logo-oscuro.png" alt="Teo" width={600} height={271} className="h-8 w-auto" />
+            <Image src="/brand/logo-oscuro.svg" alt="Teo" width={640} height={240} className="h-8 w-auto" />
           </Link>
           {top}
           <nav

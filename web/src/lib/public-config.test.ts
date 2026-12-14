@@ -13,6 +13,8 @@ describe("public_platform_config → PublicPlatformConfig", () => {
         whatsapp_manual_connection: false,
         places_available: true,
         support_email: "hola@teo.app",
+        support_whatsapp: "+593 99 123 4567",
+        support_hours: "L-V 09:00-18:00",
       }),
     ).toEqual({
       signup_enabled: false,
@@ -23,6 +25,8 @@ describe("public_platform_config → PublicPlatformConfig", () => {
       whatsapp_manual_connection: false,
       places_available: true,
       support_email: "hola@teo.app",
+      support_whatsapp: "+593 99 123 4567",
+      support_hours: "L-V 09:00-18:00",
     });
   });
 

@@ -117,7 +117,25 @@ export const EmailSettingSchema = z.object({
   from_email: optEmail,
 });
 
-export const BrandingSettingSchema = z.object({ support_email: optEmail });
+const optWhatsapp = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => v === null || /^\+?[\d\s()-]{8,20}$/.test(v), "Ingresa un número válido con código de país (ej. +593 99 123 4567)");
+
+const optHours = z
+  .string()
+  .trim()
+  .max(120, "Máximo 120 caracteres")
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null));
+
+export const BrandingSettingSchema = z.object({
+  support_email: optEmail,
+  support_whatsapp: optWhatsapp,
+  support_hours: optHours,
+});
 
 export const SETTING_SCHEMAS = {
   ai: AiSettingSchema,
@@ -142,7 +160,7 @@ export type MetaSettings = { app_id: string | null; es_config_id: string | null;
 export type SignupSettings = { enabled: boolean; require_email_confirmation: boolean; trial_plan: string; trial_days: number };
 export type PlacesSettings = { enabled: boolean };
 export type EmailSettings = { from_name: string; from_email: string | null };
-export type BrandingSettings = { support_email: string | null };
+export type BrandingSettings = { support_email: string | null; support_whatsapp?: string | null; support_hours?: string | null };
 export type PlatformSettings = {
   ai: AiSettings;
   meta: MetaSettings;
@@ -158,7 +176,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   signup: { enabled: true, require_email_confirmation: false, trial_plan: "negocio", trial_days: 14 },
   places: { enabled: true },
   email: { from_name: "Teo", from_email: null },
-  branding: { support_email: null },
+  branding: { support_email: null, support_whatsapp: null, support_hours: null },
 };
 
 // ─────────────────────────────────────────────────────────────
