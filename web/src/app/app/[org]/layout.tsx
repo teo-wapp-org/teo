@@ -6,6 +6,7 @@ import { ORG_NAV } from "@/components/app/nav";
 import { OrgSwitcher } from "@/components/app/org-switcher";
 import { SidebarLink } from "@/components/app/sidebar-link";
 import { UserMenu } from "@/components/app/user-menu";
+import { RealtimeNotifications } from "@/components/operacion/realtime-notifications";
 import { getPlatformRole, requireOrg, requireUser } from "@/lib/auth";
 import { getSwitchableOrgs } from "@/lib/data/orgs";
 import { countAttention } from "@/lib/data/operacion";
@@ -36,6 +37,7 @@ export default async function OrgLayout({ children, params }: LayoutProps<"/app/
   const switcher = <OrgSwitcher orgs={orgs} currentSlug={org.slug} />;
   const footer = (
     <div className="space-y-1">
+      {!impersonating && <RealtimeNotifications orgId={org.id} slug={org.slug} userId={user.id} />}
       <Link
         href="/ayuda"
         className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring"
