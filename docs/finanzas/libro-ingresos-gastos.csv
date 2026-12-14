@@ -1,0 +1,4 @@
+fecha,tipo,categoria,comercio_o_proveedor,medio_pago,referencia,monto_bs,tasa_bcv,monto_usd,cuenta,reclasificado_llc,comprobante,notas
+2026-12-03,Gasto,Dominio,Vercel Domains (soyteo.app),Tarjeta_Personal,INV-DOM-001,,,18.00,Personal_Reembolsable,Aporte_Dueno,2026-12/01_Facturas/soyteo.pdf,"Renovación anual dominio soyteo.app (reembolsable por LLC)"
+2026-12-15,Ingreso,Suscripcion_Negocio,"Comercio Ejemplo (borrar)",Pago_Movil,99887766,1020.40,51.02,20.00,Personal_Temporal_PagoMovil,Retiro_Dueno_Pendiente,2026-12/02_Cobros/ref_99887766.png,"Pago Móvil validado en /admin/pagos; reportar en Form 5472"
+2026-12-15,Gasto,Infraestructura,Supabase Pro,Tarjeta_Corporativa,INV-SUPA-001,,,25.00,Cuenta_LLC,Directo_LLC,2026-12/01_Facturas/supabase.pdf,"Plan mensual producción"
