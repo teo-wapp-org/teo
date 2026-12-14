@@ -3,6 +3,8 @@
  * Configuración pública de la plataforma (RPC public_platform_config): solo valores no sensibles
  * que el superadmin administra desde /admin. Si la DB falla, valores por defecto conservadores.
  */
+import { DEFAULT_BILLING_CONFIG, parseBillingConfig, type PublicBillingConfig } from "@/lib/billing";
+
 export type PublicPlatformConfig = {
   signup_enabled: boolean;
   trial_days: number;
@@ -14,6 +16,7 @@ export type PublicPlatformConfig = {
   support_email: string | null;
   support_whatsapp: string | null;
   support_hours: string | null;
+  billing: PublicBillingConfig;
 };
 
 export const DEFAULT_PUBLIC_CONFIG: PublicPlatformConfig = {
@@ -27,6 +30,7 @@ export const DEFAULT_PUBLIC_CONFIG: PublicPlatformConfig = {
   support_email: null,
   support_whatsapp: null,
   support_hours: null,
+  billing: DEFAULT_BILLING_CONFIG,
 };
 
 export function parsePublicConfig(raw: unknown): PublicPlatformConfig {
@@ -45,5 +49,6 @@ export function parsePublicConfig(raw: unknown): PublicPlatformConfig {
     support_email: str(r.support_email),
     support_whatsapp: str(r.support_whatsapp),
     support_hours: str(r.support_hours),
+    billing: parseBillingConfig(r.billing),
   };
 }

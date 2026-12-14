@@ -235,6 +235,78 @@ export type Database = {
           },
         ]
       }
+      billing_payments: {
+        Row: {
+          amount_usd: number
+          created_at: string
+          details: Json
+          extra_messages: number
+          id: string
+          kind: string
+          org_id: string
+          plan_id: string | null
+          provider: string
+          reference: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_usd: number
+          created_at?: string
+          details?: Json
+          extra_messages?: number
+          id?: string
+          kind: string
+          org_id: string
+          plan_id?: string | null
+          provider: string
+          reference: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_usd?: number
+          created_at?: string
+          details?: Json
+          extra_messages?: number
+          id?: string
+          kind?: string
+          org_id?: string
+          plan_id?: string | null
+          provider?: string
+          reference?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_payments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_profiles: {
         Row: {
           description: string | null
@@ -1517,6 +1589,14 @@ export type Database = {
       }
       admin_set_setting: {
         Args: { p_key: string; p_value: Json }
+        Returns: Json
+      }
+      admin_review_billing_payment: {
+        Args: {
+          p_decision: string
+          p_payment_id: string
+          p_reason?: string
+        }
         Returns: Json
       }
       admin_update_subscription: {

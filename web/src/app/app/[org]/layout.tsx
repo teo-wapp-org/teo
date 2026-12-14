@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Eye, LifeBuoy } from "lucide-react";
+import { AlertTriangle, Eye, LifeBuoy } from "lucide-react";
 import { MobileShell, type ShellItem } from "@/components/app/mobile-shell";
 import { ORG_NAV } from "@/components/app/nav";
 import { OrgSwitcher } from "@/components/app/org-switcher";
@@ -8,20 +8,49 @@ import { SidebarLink } from "@/components/app/sidebar-link";
 import { UserMenu } from "@/components/app/user-menu";
 import { RealtimeNotifications } from "@/components/operacion/realtime-notifications";
 import { getPlatformRole, requireOrg, requireUser } from "@/lib/auth";
+import { computeQuotaBanner } from "@/lib/billing";
 import { getSwitchableOrgs } from "@/lib/data/orgs";
 import { countAttention } from "@/lib/data/operacion";
 import { getPublicConfig } from "@/lib/data/public-config";
+import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_SUPPORT_EMAIL } from "@/lib/support";
+
+async function loadQuotaBanner(orgId: string) {
+  const supabase = await createClient();
+  const [subRes, usageRes] = await Promise.all([
+    supabase
+      .from("subscriptions")
+      .select("status, trial_ends_at, plan:plans(teo_messages_month)")
+      .eq("org_id", orgId)
+      .maybeSingle(),
+    supabase
+      .from("usage_counters")
+      .select("teo_messages, extra_messages")
+      .eq("org_id", orgId)
+      .order("period_start", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  const plan = subRes.data?.plan as unknown as { teo_messages_month: number } | null;
+  return computeQuotaBanner({
+    used: Number(usageRes.data?.teo_messages ?? 0),
+    planQuota: plan?.teo_messages_month ?? 100,
+    extraMessages: Number(usageRes.data?.extra_messages ?? 0),
+    subscriptionStatus: (subRes.data?.status as "trial" | "active" | "past_due" | "canceled" | undefined) ?? null,
+    trialEndsAt: subRes.data?.trial_ends_at ?? null,
+  });
+}
 
 export default async function OrgLayout({ children, params }: LayoutProps<"/app/[org]">) {
   const { org: slug } = await params;
   const user = await requireUser();
   const { org, impersonating } = await requireOrg(slug);
-  const [orgs, platformRole, attention, pub] = await Promise.all([
+  const [orgs, platformRole, attention, pub, quotaBanner] = await Promise.all([
     getSwitchableOrgs(),
     getPlatformRole(),
     countAttention(org.id),
     getPublicConfig(),
+    loadQuotaBanner(org.id),
   ]);
   const supportEmail = pub.support_email ?? DEFAULT_SUPPORT_EMAIL;
   const base = `/app/${org.slug}`;
@@ -76,6 +105,22 @@ export default async function OrgLayout({ children, params }: LayoutProps<"/app/
           <div role="alert" className="bg-destructive px-4 py-2 text-center text-sm font-semibold text-white">
             Este comercio está suspendido. Teo no responde mensajes. Escríbenos a{" "}
             <a href={`mailto:${supportEmail}`} className="underline">{supportEmail}</a>.
+          </div>
+        )}
+        {org.status !== "suspendido" && quotaBanner && (
+          <div
+            role="alert"
+            className={
+              quotaBanner.severity === "critical"
+                ? "flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-destructive px-4 py-2 text-center text-sm font-semibold text-white"
+                : "flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-warning px-4 py-2 text-center text-sm font-semibold text-navy"
+            }
+          >
+            <AlertTriangle className="size-4 shrink-0" aria-hidden />
+            <span>{quotaBanner.title}.</span>
+            <Link href={`${base}/configuracion/plan`} className="underline">
+              Ver Mi plan
+            </Link>
           </div>
         )}
         <main className="flex-1 p-4 pb-28 sm:p-6 sm:pb-28 md:pb-6 lg:p-8">{children}</main>

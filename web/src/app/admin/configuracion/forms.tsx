@@ -12,6 +12,7 @@ import {
   PROVIDER_LABELS,
   DEFAULT_MODELS,
   type AiSettings,
+  type BillingSettings,
   type BrandingSettings,
   type EmailSettings,
   type MetaSettings,
@@ -268,6 +269,77 @@ export function BrandingForm({ initial, canEdit }: { initial: BrandingSettings; 
             />
           </Field>
         </Section>
+      )}
+    </SettingForm>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Cobros a comercios (#33, #34)
+// ─────────────────────────────────────────────────────────────
+export function BillingForm({ initial, canEdit }: { initial: BillingSettings; canEdit: boolean }) {
+  return (
+    <SettingForm settingKey="billing" canEdit={canEdit} label="Ajustes de cobros a comercios">
+      {({ field, errors }) => (
+        <>
+          <Section title="Pago Móvil" description="Datos que verán los comercios en Mi plan para reportar su Pago Móvil.">
+            <Switch id="billing-pago_movil_enabled" name="pago_movil_enabled" defaultChecked={initial.pago_movil_enabled} label="Habilitar Pago Móvil" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field htmlFor="billing-pago_movil_bank" label="Banco receptor" error={errors.pago_movil_bank}>
+                <TextInput {...field("pago_movil_bank")} defaultValue={initial.pago_movil_bank ?? ""} placeholder="Ej. Banesco / Mercantil" />
+              </Field>
+              <Field htmlFor="billing-pago_movil_phone" label="Teléfono" error={errors.pago_movil_phone}>
+                <TextInput {...field("pago_movil_phone")} defaultValue={initial.pago_movil_phone ?? ""} placeholder="0414-0000000" />
+              </Field>
+              <Field htmlFor="billing-pago_movil_id" label="Cédula o RIF" error={errors.pago_movil_id}>
+                <TextInput {...field("pago_movil_id")} defaultValue={initial.pago_movil_id ?? ""} placeholder="V-12345678 / J-..." />
+              </Field>
+            </div>
+          </Section>
+
+          <Section title="Zelle" description="Cuenta en EE. UU. para comercios que pagan en dólares.">
+            <Switch id="billing-zelle_enabled" name="zelle_enabled" defaultChecked={initial.zelle_enabled} label="Habilitar Zelle" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field htmlFor="billing-zelle_email" label="Correo de Zelle" error={errors.zelle_email}>
+                <TextInput {...field("zelle_email")} type="email" defaultValue={initial.zelle_email ?? ""} placeholder="pagos@soyteo.app" />
+              </Field>
+              <Field htmlFor="billing-zelle_holder" label="Titular de la cuenta" error={errors.zelle_holder}>
+                <TextInput {...field("zelle_holder")} defaultValue={initial.zelle_holder ?? ""} placeholder="Teo LLC" />
+              </Field>
+            </div>
+          </Section>
+
+          <Section title="Binance Pay / USDT" description="Cobros en USDT sin comisiones bancarias.">
+            <Switch id="billing-binance_enabled" name="binance_enabled" defaultChecked={initial.binance_enabled} label="Habilitar Binance Pay / USDT" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field htmlFor="billing-binance_id" label="Binance Pay ID o correo" error={errors.binance_id}>
+                <TextInput {...field("binance_id")} defaultValue={initial.binance_id ?? ""} placeholder="Pay ID o correo Binance" />
+              </Field>
+              <Field htmlFor="billing-binance_network" label="Red / detalle" error={errors.binance_network}>
+                <TextInput {...field("binance_network")} defaultValue={initial.binance_network ?? ""} placeholder="Binance Pay / USDT (TRC20)" />
+              </Field>
+            </div>
+          </Section>
+
+          <Section title="Paquete extra de mensajes y notas" description="Permite sumar mensajes al mes sin cambiar de plan (#34).">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field htmlFor="billing-extra_pack_messages" label="Mensajes del paquete extra" error={errors.extra_pack_messages}>
+                <TextInput {...field("extra_pack_messages")} type="number" inputMode="numeric" min={50} max={100000} defaultValue={initial.extra_pack_messages} />
+              </Field>
+              <Field htmlFor="billing-extra_pack_price_usd" label="Precio del paquete extra (USD)" error={errors.extra_pack_price_usd}>
+                <TextInput {...field("extra_pack_price_usd")} type="text" inputMode="decimal" defaultValue={initial.extra_pack_price_usd} />
+              </Field>
+            </div>
+            <Field
+              htmlFor="billing-instructions"
+              label="Instrucciones adicionales (opcional)"
+              hint="Se muestran al comercio antes de reportar su pago (ej. referencia BCV del día)."
+              error={errors.instructions}
+            >
+              <TextInput {...field("instructions")} defaultValue={initial.instructions ?? ""} maxLength={500} placeholder="Usa la tasa oficial BCV del día y guarda tu referencia." />
+            </Field>
+          </Section>
+        </>
       )}
     </SettingForm>
   );

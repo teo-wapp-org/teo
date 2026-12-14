@@ -102,9 +102,9 @@ export async function loadCaseState(db: SupabaseClient, orgId: string, caseId: s
   return { case: c, order };
 }
 
-/** Uso del período vs cupo del plan (FICHA §17.1). */
+/** Uso del período vs cupo del plan (FICHA §17.1). Si la suscripción está en past_due, pasa a copiloto. */
 export async function quotaStatus(db: SupabaseClient, orgId: string): Promise<{ used: number; limit: number; exhausted: boolean }> {
-  const { data: sub } = await db.from("subscriptions").select("plan_id, current_period_start, plan:plans(teo_messages_month)").eq("org_id", orgId).maybeSingle();
+  const { data: sub } = await db.from("subscriptions").select("plan_id, status, current_period_start, plan:plans(teo_messages_month)").eq("org_id", orgId).maybeSingle();
   const planLimit = Number((sub?.plan as unknown as { teo_messages_month?: number } | null)?.teo_messages_month ?? 100); // sin suscripción: cupo Gratis
   // mismo período que increment_teo_usage: día de inicio de la suscripción o inicio de mes
   const period = sub?.current_period_start
@@ -113,5 +113,6 @@ export async function quotaStatus(db: SupabaseClient, orgId: string): Promise<{ 
   const { data: usage } = await db.from("usage_counters").select("teo_messages, extra_messages").eq("org_id", orgId).eq("period_start", period).maybeSingle();
   const used = Number(usage?.teo_messages ?? 0);
   const limit = planLimit + Number(usage?.extra_messages ?? 0);
-  return { used, limit, exhausted: used >= limit };
+  const pastDue = sub?.status === "past_due" || sub?.status === "canceled";
+  return { used, limit, exhausted: pastDue || used >= limit };
 }

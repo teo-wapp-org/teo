@@ -59,7 +59,7 @@ const modelId = (label: string) =>
 // ─────────────────────────────────────────────────────────────
 // Ajustes de plataforma (admin_set_setting)
 // ─────────────────────────────────────────────────────────────
-export const SETTING_KEYS = ["ai", "meta", "signup", "places", "email", "branding"] as const;
+export const SETTING_KEYS = ["ai", "meta", "signup", "places", "email", "branding", "billing"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export const AI_PROVIDERS = ["openai", "gemini", "anthropic", "fake"] as const;
@@ -153,6 +153,28 @@ export const BrandingSettingSchema = z.object({
   support_hours: optHours,
 });
 
+export const BillingSettingSchema = z.object({
+  pago_movil_enabled: bool,
+  pago_movil_bank: optText(80),
+  pago_movil_phone: optText(30),
+  pago_movil_id: optText(30),
+  zelle_enabled: bool,
+  zelle_email: optEmail,
+  zelle_holder: optText(80),
+  binance_enabled: bool,
+  binance_id: optText(120),
+  binance_network: optText(80),
+  extra_pack_messages: int(50, 100_000, "los mensajes del paquete extra"),
+  extra_pack_price_usd: z
+    .string()
+    .trim()
+    .min(1, "Ingresa el precio del paquete extra")
+    .transform((v) => Number(v.replace(",", ".")))
+    .refine((v) => Number.isFinite(v) && v >= 1 && v <= 10_000, "El precio debe estar entre $1 y $10.000")
+    .transform((v) => Math.round(v * 100) / 100),
+  instructions: optText(500),
+});
+
 export const SETTING_SCHEMAS = {
   ai: AiSettingSchema,
   meta: MetaSettingSchema,
@@ -160,6 +182,7 @@ export const SETTING_SCHEMAS = {
   places: PlacesSettingSchema,
   email: EmailSettingSchema,
   branding: BrandingSettingSchema,
+  billing: BillingSettingSchema,
 } as const;
 
 export type AiSettings = {
@@ -177,6 +200,21 @@ export type SignupSettings = { enabled: boolean; require_email_confirmation: boo
 export type PlacesSettings = { enabled: boolean };
 export type EmailSettings = { from_name: string; from_email: string | null };
 export type BrandingSettings = { support_email: string | null; support_whatsapp?: string | null; support_hours?: string | null };
+export type BillingSettings = {
+  pago_movil_enabled: boolean;
+  pago_movil_bank: string | null;
+  pago_movil_phone: string | null;
+  pago_movil_id: string | null;
+  zelle_enabled: boolean;
+  zelle_email: string | null;
+  zelle_holder: string | null;
+  binance_enabled: boolean;
+  binance_id: string | null;
+  binance_network: string | null;
+  extra_pack_messages: number;
+  extra_pack_price_usd: number;
+  instructions: string | null;
+};
 export type PlatformSettings = {
   ai: AiSettings;
   meta: MetaSettings;
@@ -184,6 +222,7 @@ export type PlatformSettings = {
   places: PlacesSettings;
   email: EmailSettings;
   branding: BrandingSettings;
+  billing: BillingSettings;
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
@@ -193,6 +232,21 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   places: { enabled: true },
   email: { from_name: "Teo", from_email: null },
   branding: { support_email: null, support_whatsapp: null, support_hours: null },
+  billing: {
+    pago_movil_enabled: true,
+    pago_movil_bank: null,
+    pago_movil_phone: null,
+    pago_movil_id: null,
+    zelle_enabled: false,
+    zelle_email: null,
+    zelle_holder: null,
+    binance_enabled: false,
+    binance_id: null,
+    binance_network: "Binance Pay / USDT (TRC20)",
+    extra_pack_messages: 500,
+    extra_pack_price_usd: 9,
+    instructions: null,
+  },
 };
 
 // ─────────────────────────────────────────────────────────────

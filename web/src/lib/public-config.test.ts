@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_BILLING_CONFIG } from "./billing";
 import { DEFAULT_PUBLIC_CONFIG, parsePublicConfig } from "./public-config";
 
 describe("public_platform_config → PublicPlatformConfig", () => {
@@ -27,6 +28,7 @@ describe("public_platform_config → PublicPlatformConfig", () => {
       support_email: "hola@teo.app",
       support_whatsapp: "+593 99 123 4567",
       support_hours: "L-V 09:00-18:00",
+      billing: DEFAULT_BILLING_CONFIG,
     });
   });
 

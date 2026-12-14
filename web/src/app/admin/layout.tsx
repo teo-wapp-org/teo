@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Activity, BarChart3, Building2, CreditCard, ScrollText, Settings, UsersRound } from "lucide-react";
+import { Activity, BarChart3, Building2, CreditCard, Receipt, ScrollText, Settings, UsersRound } from "lucide-react";
 import { MobileShell, type ShellItem } from "@/components/app/mobile-shell";
 import { OrgSwitcher } from "@/components/app/org-switcher";
 import { SidebarLink } from "@/components/app/sidebar-link";
@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin", label: "Comercios", icon: <Building2 aria-hidden />, exact: true, also: ["/admin/comercios"] },
     { href: "/admin/metricas", label: "Métricas", icon: <BarChart3 aria-hidden /> },
     { href: "/admin/salud", label: "Salud IA", icon: <Activity aria-hidden /> },
+    { href: "/admin/pagos", label: "Pagos", icon: <Receipt aria-hidden /> },
     { href: "/admin/configuracion", label: "Configuración", shortLabel: "Config.", icon: <Settings aria-hidden /> },
     { href: "/admin/planes", label: "Planes", icon: <CreditCard aria-hidden /> },
     { href: "/admin/equipo", label: "Equipo Teo", shortLabel: "Equipo", icon: <UsersRound aria-hidden /> },
