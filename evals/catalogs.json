@@ -1,0 +1,82 @@
+{
+  "comida": {
+    "orgName": "Café Ñandú",
+    "city": "Quito",
+    "tone": "cercano",
+    "useUsted": false,
+    "hours": "Lunes a sábado 08:00–20:00",
+    "shippingUsd": 2.5,
+    "escalationAmountUsd": 120,
+    "paymentMethods": ["Transferencia Banco Pichincha Cta. Ahorros 2201999999 · Café Ñandú S.A.S."],
+    "policies": {
+      "envios": "Envíos en Quito urbano $2.50 (40–60 min). Retiro sin costo en La Carolina.",
+      "devoluciones": "Si el pedido llega en mal estado, lo reponemos el mismo día."
+    },
+    "products": [
+      { "id": "com-1", "name": "Torta de chocolate entera", "price": 18.0, "stock": 5 },
+      { "id": "com-2", "name": "Porción de torta de chocolate", "price": 3.5, "stock": 14 },
+      { "id": "com-3", "name": "Combo desayuno andino", "price": 9.5, "stock": 10 },
+      { "id": "com-4", "name": "Cheesecake de maracuyá entero", "price": 22.0, "stock": 0 }
+    ]
+  },
+  "ropa": {
+    "orgName": "Andes Wear",
+    "city": "Guayaquil",
+    "tone": "amigable",
+    "useUsted": false,
+    "hours": "Lunes a sábado 10:00–19:30",
+    "shippingUsd": 3.5,
+    "escalationAmountUsd": 200,
+    "paymentMethods": ["Transferencia Banco Guayaquil Cta. Cte. 0014555555 · Andes Wear"],
+    "policies": {
+      "envios": "Envíos a todo Ecuador por Servientrega $3.50 (24–48 h). Retiro gratis en Urdesa.",
+      "cambios": "Cambios de talla dentro de 15 días con etiqueta y factura."
+    },
+    "products": [
+      { "id": "rop-1", "name": "Chaqueta impermeable verde (Talla M)", "price": 45.0, "stock": 4 },
+      { "id": "rop-2", "name": "Chaqueta impermeable verde (Talla L)", "price": 45.0, "stock": 0 },
+      { "id": "rop-3", "name": "Camiseta básica algodón", "price": 14.0, "stock": 20 },
+      { "id": "rop-4", "name": "Jean recto clásico", "price": 32.0, "stock": 8 }
+    ]
+  },
+  "tecnologia": {
+    "orgName": "TecnoSierra",
+    "city": "Cuenca",
+    "tone": "profesional",
+    "useUsted": true,
+    "hours": "Lunes a viernes 09:00–18:30",
+    "shippingUsd": 4.0,
+    "escalationAmountUsd": 250,
+    "paymentMethods": ["Transferencia Produbanco Cta. Cte. 0200888888 · TecnoSierra"],
+    "policies": {
+      "garantia": "Garantía de 6 meses por defectos de fábrica con factura.",
+      "envios": "Envío asegurado $4.00 a nivel nacional."
+    },
+    "products": [
+      { "id": "tec-1", "name": "Audífonos Bluetooth ANC", "price": 59.0, "stock": 6 },
+      { "id": "tec-2", "name": "Cargador USB-C 65W GaN", "price": 28.0, "stock": 12 },
+      { "id": "tec-3", "name": "Teclado mecánico compacto", "price": 75.0, "stock": 3 },
+      { "id": "tec-4", "name": "Monitor 27 pulgadas 4K", "price": 310.0, "stock": 2 }
+    ]
+  },
+  "servicios": {
+    "orgName": "Estudio Brisa",
+    "city": "Quito",
+    "tone": "cálido",
+    "useUsted": true,
+    "hours": "Martes a domingo 09:00–19:00",
+    "shippingUsd": 0,
+    "escalationAmountUsd": 180,
+    "paymentMethods": ["Transferencia Banco Pichincha Cta. Ahorros 2207777777 · Estudio Brisa (abono 50 %)"],
+    "policies": {
+      "cancelaciones": "Reagendamiento sin costo con al menos 12 horas de anticipación.",
+      "reservas": "La cita se reserva con transferencia o pago en local."
+    },
+    "products": [
+      { "id": "ser-1", "name": "Limpieza facial profunda", "price": 35.0, "stock": null },
+      { "id": "ser-2", "name": "Masaje relajante 60 min", "price": 40.0, "stock": null },
+      { "id": "ser-3", "name": "Paquete día de spa dúo", "price": 95.0, "stock": null },
+      { "id": "ser-4", "name": "Paquete evento completo novias", "price": 220.0, "stock": null }
+    ]
+  }
+}
