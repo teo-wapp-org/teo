@@ -248,7 +248,10 @@ export const CaseChat = forwardRef<ChatHandle, Props>(function CaseChat(props, r
                   <span suppressHydrationWarning>· {formatTime(it.e.created_at)}</span>
                 </p>
               ) : (
-                <Bubble m={it.m} authorLabel={it.m.author === "user:me" ? "Tú" : actorName(it.m.author)} />
+                <Bubble
+                  m={it.m}
+                  authorLabel={it.m.author === "user:me" ? "Tú" : it.m.author === "comercio_app" ? "Comercio (app)" : actorName(it.m.author)}
+                />
               )}
             </div>
           );

@@ -37,6 +37,32 @@ export interface WebhookDeps {
   setMedia(messageId: string, update: { path: string | null; mime: string | null; error: string | null }): Promise<void>;
   enqueue(orgId: string, conversationId: string, delaySeconds: number): Promise<void>;
   applyStatus(wamid: string, status: string, error: string | null): Promise<boolean>;
+  ingestEcho?(a: {
+    accountId: string;
+    waId: string;
+    wamid: string;
+    type: string;
+    body: string | null;
+    payload: unknown;
+    sentAt: Date | null;
+  }): Promise<IngestResult>;
+  syncHistory?(a: {
+    accountId: string;
+    waId: string;
+    profileName: string | null;
+    wamid: string | null;
+    direction: "in" | "out";
+    type: string;
+    body: string | null;
+    payload: unknown;
+    sentAt: Date | null;
+  }): Promise<boolean>;
+  updateCoexistenceState?(a: {
+    accountId: string;
+    coexistenceStatus?: string | null;
+    historySyncStatus?: string | null;
+    qualityRating?: string | null;
+  }): Promise<void>;
   waitUntil(p: Promise<unknown>): void;
   log: Logger;
 }
@@ -44,6 +70,8 @@ export interface WebhookDeps {
 export interface ProcessSummary {
   inserted: number;
   duplicates: number;
+  echoes: number;
+  synced: number;
   unknown: number;
   statuses: number;
   enqueued: number;
@@ -51,7 +79,7 @@ export interface ProcessSummary {
 }
 
 export async function processPayload(payload: WebhookPayload, deps: WebhookDeps): Promise<ProcessSummary> {
-  const sum: ProcessSummary = { inserted: 0, duplicates: 0, unknown: 0, statuses: 0, enqueued: 0, errors: 0 };
+  const sum: ProcessSummary = { inserted: 0, duplicates: 0, echoes: 0, synced: 0, unknown: 0, statuses: 0, enqueued: 0, errors: 0 };
   const parsed = parseWebhook(payload);
 
   const accounts = new Map<string, Account | null>();
@@ -98,6 +126,115 @@ export async function processPayload(payload: WebhookPayload, deps: WebhookDeps)
     } catch (e) {
       sum.errors++;
       deps.log("error", "wa_mensaje_error", { wamid: m.wamid, error: String(e) });
+    }
+  }
+
+  // Ecos del celular del comercio (coexistencia: guarda como comercio_app, pausa a Teo y NO encola agente)
+  if (deps.ingestEcho) {
+    for (const e of parsed.echoes) {
+      try {
+        const acc = await resolve(e.phoneNumberId);
+        if (!acc) {
+          sum.unknown++;
+          continue;
+        }
+        const r = await deps.ingestEcho({
+          accountId: acc.account_id,
+          waId: e.recipientWaId,
+          wamid: e.wamid,
+          type: e.type,
+          body: e.body,
+          payload: e.raw,
+          sentAt: e.sentAt,
+        });
+        if (!r.inserted) {
+          sum.duplicates++;
+          continue;
+        }
+        sum.echoes++;
+        // Si en este mismo payload había un mensaje entrante de la misma conversación, cancelar el encolado
+        toEnqueue.delete(r.conversation_id);
+        deps.log("info", "wa_echo_guardado", { org_id: r.org_id, to: maskPhone(e.recipientWaId), wamid: e.wamid });
+        if (e.media) await storeMedia({ ...e, waId: e.recipientWaId, profileName: null }, r, acc, token, deps);
+      } catch (err) {
+        sum.errors++;
+        deps.log("error", "wa_echo_error", { wamid: e.wamid, error: String(err) });
+      }
+    }
+  }
+
+  // Sincronización de contactos e historial (#109, sin abrir casos ni disparar agente)
+  if (deps.syncHistory) {
+    for (const cs of parsed.contactSyncs) {
+      try {
+        const acc = await resolve(cs.phoneNumberId);
+        if (!acc) { sum.unknown++; continue; }
+        const ok = await deps.syncHistory({
+          accountId: acc.account_id,
+          waId: cs.waId,
+          profileName: cs.profileName,
+          wamid: null,
+          direction: "in",
+          type: "text",
+          body: null,
+          payload: {},
+          sentAt: null,
+        });
+        if (ok) sum.synced++;
+      } catch (err) {
+        sum.errors++;
+        deps.log("error", "wa_contact_sync_error", { error: String(err) });
+      }
+    }
+    const syncProgress = new Map<string, number>();
+    for (const h of parsed.historyItems) {
+      try {
+        const acc = await resolve(h.phoneNumberId);
+        if (!acc) { sum.unknown++; continue; }
+        const ok = await deps.syncHistory({
+          accountId: acc.account_id,
+          waId: h.waId,
+          profileName: null,
+          wamid: h.wamid,
+          direction: h.direction,
+          type: h.type,
+          body: h.body,
+          payload: h.raw,
+          sentAt: h.sentAt,
+        });
+        if (ok) sum.synced++;
+        if (h.progress != null) syncProgress.set(acc.account_id, Math.max(syncProgress.get(acc.account_id) ?? 0, h.progress));
+      } catch (err) {
+        sum.errors++;
+        deps.log("error", "wa_history_sync_error", { wamid: h.wamid, error: String(err) });
+      }
+    }
+    if (deps.updateCoexistenceState) {
+      for (const [accountId, prog] of syncProgress) {
+        await deps.updateCoexistenceState({
+          accountId,
+          historySyncStatus: prog >= 100 ? "completado" : "en_progreso",
+        }).catch(() => {});
+      }
+    }
+  }
+
+  // Eventos de estado de coexistencia o calidad (#110)
+  if (deps.updateCoexistenceState) {
+    for (const ev of parsed.accountEvents) {
+      if (!ev.phoneNumberId) continue;
+      try {
+        const acc = await resolve(ev.phoneNumberId);
+        if (!acc) continue;
+        await deps.updateCoexistenceState({
+          accountId: acc.account_id,
+          coexistenceStatus: ev.coexistenceStatus,
+          qualityRating: ev.qualityRating,
+        });
+      } catch (err) {
+        sum.errors++;
+        deps.log("error", "wa_account_event_error", { error: String(err) });
+      }
     }
   }
 

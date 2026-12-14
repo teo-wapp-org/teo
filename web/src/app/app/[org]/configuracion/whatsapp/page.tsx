@@ -16,6 +16,20 @@ const STATUS_STYLE: Record<WaAccountStatus, string> = {
   error: "bg-destructive/10 text-destructive-foreground",
 };
 
+const COEX_LABEL: Record<string, string> = {
+  activo: "Activa (app + Teo)",
+  en_riesgo: "En riesgo (abre tu app de WhatsApp Business)",
+  desconectado: "Desconectada",
+  inactivo: "Solo Cloud API",
+};
+
+const SYNC_LABEL: Record<string, string> = {
+  pendiente: "Pendiente",
+  en_progreso: "Sincronizando…",
+  completado: "Completada",
+  no_autorizado: "No solicitada",
+};
+
 /** Inicio de la ventana de 24 h de Meta (por request). */
 function windowStart(now = new Date()) {
   return new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
@@ -36,7 +50,7 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
   const [{ data: account }, { count: openWindows }, config] = await Promise.all([
     supabase
       .from("whatsapp_accounts")
-      .select("phone_number_id, waba_id, display_phone_number, verified_name, status, quality_rating, connected_at, updated_at")
+      .select("phone_number_id, waba_id, display_phone_number, verified_name, status, quality_rating, connected_at, updated_at, coexistence_enabled, coexistence_status, history_sync_status")
       .eq("org_id", org.id)
       .order("updated_at", { ascending: false })
       .limit(1)
@@ -100,9 +114,33 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
                 {openWindows ?? 0} {openWindows === 1 ? "conversación abierta" : "conversaciones abiertas"}
               </dd>
             </div>
+            <div>
+              <dt className="text-muted-foreground">Coexistencia con la app</dt>
+              <dd className="font-medium">
+                {COEX_LABEL[account.coexistence_status ?? "inactivo"] ?? (account.coexistence_enabled ? "Activa" : "Solo Cloud API")}
+              </dd>
+            </div>
+            {account.coexistence_enabled && (
+              <div>
+                <dt className="text-muted-foreground">Historial y contactos</dt>
+                <dd className="font-medium">{SYNC_LABEL[account.history_sync_status ?? "pendiente"] ?? account.history_sync_status}</dd>
+              </div>
+            )}
           </dl>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">Aún no hay un número conectado. Mientras tanto, Teo no responde por WhatsApp.</p>
+        )}
+        {account?.coexistence_status === "en_riesgo" && (
+          <p role="alert" className="mt-4 rounded-lg bg-warning/20 px-3 py-2 text-sm text-warning-foreground">
+            La coexistencia está en riesgo de desconectarse. Abre la app de WhatsApp Business en tu celular para mantenerla activa.{" "}
+            <Link href="/ayuda/coexistencia-whatsapp-business" className="underline">Ver guía</Link>
+          </p>
+        )}
+        {account?.coexistence_status === "desconectado" && (
+          <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">
+            La coexistencia con tu app fue desconectada. Vuelve a conectar con Facebook para reactivarla.{" "}
+            <Link href="/ayuda/coexistencia-whatsapp-business" className="underline">Ver qué hacer</Link>
+          </p>
         )}
         {status === "pendiente" && (
           <p className="mt-4 rounded-lg bg-warning/20 px-3 py-2 text-sm">

@@ -87,6 +87,7 @@ describe("chat", () => {
   });
   it("autor y uso de sugerencias", () => {
     expect(authorKind("user:abc")).toBe("operador");
+    expect(authorKind("comercio_app")).toBe("operador");
     expect(authorKind("teo")).toBe("teo");
     expect(suggestionOutcome("Hola ", "Hola")).toBe("usada");
     expect(suggestionOutcome("Hola", "Hola, ¿cómo estás?")).toBe("editada");

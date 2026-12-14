@@ -51,7 +51,7 @@ Deno.test("whatsapp-connect: flujo completo con app secret de Vault y RPC con el
   const s = setup();
   const res = await s.post(BODY);
   assertEquals(res.status, 200);
-  assertEquals(await res.json(), { ok: true, display_phone_number: "+593 99 123 4567", verified_name: "Café Teo" });
+  assertEquals(await res.json(), { ok: true, coexistence: false, display_phone_number: "+593 99 123 4567", verified_name: "Café Teo" });
   const oauth = new URL(s.calls[0].url);
   assertEquals(oauth.origin + oauth.pathname, "https://graph.facebook.com/v25.0/oauth/access_token");
   assertEquals(oauth.searchParams.get("client_id"), "123456");
@@ -67,10 +67,13 @@ Deno.test("whatsapp-connect: flujo completo con app secret de Vault y RPC con el
   assertEquals(connect.args?.p_verified_name, "Café Teo");
 });
 
-Deno.test("whatsapp-connect: coexistencia no registra el número", async () => {
+Deno.test("whatsapp-connect: coexistencia no registra el número y guarda p_coexistence", async () => {
   const s = setup();
-  assertEquals((await s.post({ ...BODY, coexistence: true })).status, 200);
+  const res = await s.post({ ...BODY, coexistence: true });
+  assertEquals(res.status, 200);
   assert(!s.calls.some((c) => c.url.endsWith("/register")));
+  const connect = s.rpcs.find((r) => r.fn === "connect_whatsapp_account")!;
+  assertEquals(connect.args?.p_coexistence, true);
 });
 
 Deno.test("whatsapp-connect: permisos, config y validación", async () => {

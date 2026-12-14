@@ -38,6 +38,20 @@ export type PhoneInfo = { display_phone_number?: string; verified_name?: string;
 
 const randomPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
 
+function friendlyCoexistenceError(reason: string): string {
+  const r = reason.toLowerCase();
+  if (r.includes("version") || r.includes("outdated") || r.includes("update")) {
+    return "Actualiza la app de WhatsApp Business en tu celular a la última versión e intenta nuevamente.";
+  }
+  if (r.includes("country") || r.includes("region") || r.includes("unsupported")) {
+    return "Meta aún no habilita la coexistencia para el país o prefijo de este número.";
+  }
+  if (r.includes("ineligible") || r.includes("not eligible") || r.includes("already")) {
+    return "Este número no es elegible para coexistencia o ya está vinculado a otra integración.";
+  }
+  return reason;
+}
+
 export function createConnectApp(deps: ConnectDeps) {
   const f = deps.fetch ?? fetch;
   const store = deps.config ?? new ConfigStore();
@@ -90,11 +104,11 @@ export function createConnectApp(deps: ConnectDeps) {
 
     const qs = new URLSearchParams({ client_id: appId, client_secret: appSecret, code });
     const tok = await graph<{ access_token: string }>(base, `oauth/access_token?${qs}`, null, {}, [appSecret, code]);
-    if (!tok.ok) return c.json({ error: `Meta rechazó el código: ${tok.reason}` }, 502);
+    if (!tok.ok) return c.json({ error: `Meta rechazó el código: ${coexistence ? friendlyCoexistenceError(tok.reason) : tok.reason}` }, 502);
     const token = tok.data.access_token;
 
     const sub = await graph<{ success: boolean }>(base, `${encodeURIComponent(waba_id)}/subscribed_apps`, token, { method: "POST" }, [token]);
-    if (!sub.ok) return c.json({ error: `No pudimos suscribir los webhooks: ${sub.reason}` }, 502);
+    if (!sub.ok) return c.json({ error: `No pudimos suscribir los webhooks: ${coexistence ? friendlyCoexistenceError(sub.reason) : sub.reason}` }, 502);
 
     if (!coexistence) {
       // PIN de verificación en dos pasos del número (Meta lo exige al registrar).
@@ -115,6 +129,7 @@ export function createConnectApp(deps: ConnectDeps) {
       p_verified_name: info.ok ? info.data.verified_name ?? null : null,
       p_status: "conectado",
       p_quality_rating: info.ok ? info.data.quality_rating ?? null : null,
+      p_coexistence: Boolean(coexistence),
     });
     if (error) {
       log("connect_rpc_failed", { code: error.code ?? null });
@@ -123,6 +138,7 @@ export function createConnectApp(deps: ConnectDeps) {
     log("whatsapp_connected", { org_id, coexistence: Boolean(coexistence) });
     return c.json({
       ok: true,
+      coexistence: Boolean(coexistence),
       display_phone_number: info.ok ? info.data.display_phone_number ?? null : null,
       verified_name: info.ok ? info.data.verified_name ?? null : null,
     });

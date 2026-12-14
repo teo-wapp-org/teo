@@ -67,6 +67,47 @@ const deps: WebhookDeps = {
   async applyStatus(wamid, status, error) {
     return Boolean(must(await db.rpc("apply_whatsapp_status", { p_wamid: wamid, p_status: status, p_error: error })));
   },
+  async ingestEcho(a) {
+    const rows = must(
+      await db.rpc("ingest_whatsapp_echo", {
+        p_account: a.accountId,
+        p_wa_id: a.waId,
+        p_wamid: a.wamid,
+        p_type: a.type,
+        p_body: a.body,
+        p_payload: a.payload,
+        p_sent_at: a.sentAt?.toISOString() ?? null,
+      }),
+    ) as { message_id: string; conversation_id: string; case_id: string | null; org_id: string; inserted: boolean }[];
+    return rows[0];
+  },
+  async syncHistory(a) {
+    return Boolean(
+      must(
+        await db.rpc("sync_whatsapp_history_message", {
+          p_account: a.accountId,
+          p_wa_id: a.waId,
+          p_profile_name: a.profileName,
+          p_wamid: a.wamid,
+          p_direction: a.direction,
+          p_type: a.type,
+          p_body: a.body,
+          p_payload: a.payload,
+          p_sent_at: a.sentAt?.toISOString() ?? null,
+        }),
+      ),
+    );
+  },
+  async updateCoexistenceState(a) {
+    must(
+      await db.rpc("update_whatsapp_coexistence_state", {
+        p_account: a.accountId,
+        p_coexistence_status: a.coexistenceStatus ?? null,
+        p_history_sync_status: a.historySyncStatus ?? null,
+        p_quality_rating: a.qualityRating ?? null,
+      }),
+    );
+  },
   waitUntil,
   log,
 };

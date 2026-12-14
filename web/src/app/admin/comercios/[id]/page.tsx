@@ -31,7 +31,7 @@ export default async function AdminComercioPage({ params }: PageProps<"/admin/co
     supabase.from("subscriptions").select("plan_id, status, trial_ends_at, current_period_start, current_period_end, plan:plans(name, teo_messages_month)").eq("org_id", id).maybeSingle(),
     supabase.from("usage_counters").select("period_start, teo_messages, extra_messages").eq("org_id", id).order("period_start", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("agent_settings").select("enabled, mode").eq("org_id", id).maybeSingle(),
-    supabase.from("whatsapp_accounts").select("status, display_phone_number, verified_name, quality_rating, connected_at").eq("org_id", id).order("created_at", { ascending: false }),
+    supabase.from("whatsapp_accounts").select("status, display_phone_number, verified_name, quality_rating, connected_at, coexistence_enabled, coexistence_status").eq("org_id", id).order("created_at", { ascending: false }),
     supabase.from("cases").select("id", { count: "exact", head: true }).eq("org_id", id).gte("opened_at", since),
     supabase.from("messages").select("id", { count: "exact", head: true }).eq("org_id", id).gte("created_at", since),
     supabase.from("orders").select("total").eq("org_id", id).in("status", ["confirmado", "pagado"]).gte("created_at", since).limit(5000),
@@ -166,6 +166,7 @@ export default async function AdminComercioPage({ params }: PageProps<"/admin/co
                     <span className="font-medium">{w.display_phone_number ?? "Número pendiente"}</span>
                     {w.verified_name && <span className="text-muted-foreground"> · {w.verified_name}</span>}
                     {w.quality_rating && <span className="text-muted-foreground"> · calidad {w.quality_rating}</span>}
+                    {w.coexistence_enabled && <span className="text-muted-foreground"> · coexistencia ({w.coexistence_status})</span>}
                   </span>
                   <Badge variant={w.status === "conectado" ? "secondary" : "outline"}>{WA_LABELS[w.status] ?? w.status}</Badge>
                 </li>

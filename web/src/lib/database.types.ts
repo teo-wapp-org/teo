@@ -136,6 +136,7 @@ export type Database = {
       }
       agent_settings: {
         Row: {
+          app_echo_resume_hours: number | null
           business_hours: Json
           display_name: string
           enabled: boolean
@@ -150,6 +151,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          app_echo_resume_hours?: number | null
           business_hours?: Json
           display_name?: string
           enabled?: boolean
@@ -164,6 +166,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          app_echo_resume_hours?: number | null
           business_hours?: Json
           display_name?: string
           enabled?: boolean
@@ -1497,9 +1500,13 @@ export type Database = {
       }
       whatsapp_accounts: {
         Row: {
+          coexistence_enabled: boolean
+          coexistence_last_sync_at: string | null
+          coexistence_status: string
           connected_at: string | null
           created_at: string
           display_phone_number: string | null
+          history_sync_status: string
           id: string
           org_id: string
           phone_number_id: string | null

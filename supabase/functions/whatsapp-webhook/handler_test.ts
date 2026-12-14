@@ -131,7 +131,7 @@ Deno.test("varios mensajes + statuses en un payload: todos se procesan, una sola
     statuses: [statusUpdate("wamid.OUT1", "delivered", "593990000001"), statusUpdate("wamid.OUT1", "read", "593990000001")],
   });
   const sum = await processPayload(payload, deps);
-  assertEquals(sum, { inserted: 3, duplicates: 0, unknown: 0, statuses: 2, enqueued: 2, errors: 0 });
+  assertEquals(sum, { inserted: 3, duplicates: 0, echoes: 0, synced: 0, unknown: 0, statuses: 2, enqueued: 2, errors: 0 });
   assertEquals(messages.size, 3);
   assertEquals(enqueued.sort(), ["conv-593990000001", "conv-593990000002"]);
   assertEquals(statuses, ["wamid.OUT1:delivered", "wamid.OUT1:read"]);
@@ -186,4 +186,37 @@ Deno.test("un error en un mensaje no detiene al resto", async () => {
 Deno.test("JSON inválido con firma válida → 400", async () => {
   const { deps } = fakeDeps();
   assertEquals((await post(deps, "{no-json")).status, 400);
+});
+
+Deno.test("coexistencia: eco del celular se guarda, no encola agente y cancela encolado del mismo payload (#107, #108)", async () => {
+  const echoes: string[] = [];
+  const { deps, enqueued } = fakeDeps({
+    ingestEcho: (a) => {
+      echoes.push(`${a.waId}:${a.body}`);
+      return Promise.resolve({ message_id: "m-echo", conversation_id: `conv-${a.waId}`, case_id: "case", org_id: ORG, inserted: true });
+    },
+  });
+  const sum = await processPayload(
+    {
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          id: "W1",
+          changes: [
+            {
+              field: "smb_message_echoes",
+              value: {
+                metadata: { phone_number_id: "111" },
+                message_echoes: [{ from: "584120000000", to: "584149999999", id: "wamid.E1", type: "text", text: { body: "Atendido por el dueño" } }],
+              },
+            },
+          ],
+        },
+      ],
+    },
+    deps,
+  );
+  assertEquals(sum.echoes, 1);
+  assertEquals(echoes, ["584149999999:Atendido por el dueño"]);
+  assertEquals(enqueued.length, 0);
 });

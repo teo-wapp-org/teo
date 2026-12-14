@@ -40,7 +40,7 @@ export async function runAgentTurn(
   const log = deps.log ?? (() => {});
 
   const { data: conv, error: convErr } = await db.from("conversations")
-    .select("id, org_id, contact_id, channel, handled_by")
+    .select("id, org_id, contact_id, channel, handled_by, human_override_at, human_override_reason")
     .eq("org_id", orgId).eq("id", conversationId).maybeSingle();
   if (convErr) throw new Error(`conversation_load: ${convErr.message}`);
   if (!conv) throw new Error("conversation_not_found");
@@ -62,9 +62,37 @@ export async function runAgentTurn(
   if (!pending) return { ...base, replies: [], handledBy: conv.handled_by, skipped: "sin_mensajes" };
 
   const ctx = await loadOrgContext(db, orgId);
+
+  // #108: Reactivación automática de Teo tras N horas sin mensajes del comercio desde la app
+  let handledBy = conv.handled_by as "teo" | "humano";
+  if (
+    handledBy === "humano" &&
+    conv.human_override_reason === "app_echo" &&
+    ctx.settings.app_echo_resume_hours != null &&
+    ctx.settings.app_echo_resume_hours > 0 &&
+    conv.human_override_at
+  ) {
+    const resumeAfterMs = ctx.settings.app_echo_resume_hours * 3600_000;
+    const lastHumanTs = Math.max(
+      new Date(conv.human_override_at).getTime(),
+      lastOut ? new Date(lastOut.created_at).getTime() : 0,
+    );
+    if (deps.now().getTime() - lastHumanTs >= resumeAfterMs) {
+      await db.from("conversations").update({ handled_by: "teo", human_override_reason: null }).eq("id", conversationId);
+      await db.from("case_events").insert({
+        org_id: orgId,
+        case_id: c0.id,
+        actor: "sistema",
+        event: "app_echo_auto_resume",
+        detail: `Teo reactivado automáticamente tras ${ctx.settings.app_echo_resume_hours} h sin mensajes desde la app.`,
+      });
+      handledBy = "teo";
+    }
+  }
+
   let skip: SkipReason | null = null;
   if (ctx.org.status === "suspendido") skip = "suspendido";
-  else if (conv.handled_by === "humano") skip = "humano";
+  else if (handledBy === "humano") skip = "humano";
   else if (deps.aiEnabled === false) skip = "ia_pausada";
   else if (!ctx.settings.enabled) skip = "desactivado";
   else if (ctx.settings.mode === "copiloto") skip = "copiloto";

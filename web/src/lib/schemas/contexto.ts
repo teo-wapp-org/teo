@@ -146,6 +146,12 @@ export const AgentSchema = z.object({
     .transform((v) => (v ? Number(v.replace(",", ".")) : null))
     .refine((v) => v == null || (Number.isFinite(v) && v >= 0 && v < 1_000_000), "Ingresa un monto válido"),
   payment_expiry_hours: z.coerce.number({ message: "Ingresa un número" }).int("Usa horas enteras").min(1, "Mínimo 1 hora").max(720, "Máximo 720 horas (30 días)"),
+  app_echo_resume_hours: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? Number(v) : null))
+    .refine((v) => v == null || (Number.isInteger(v) && v >= 1 && v <= 168), "Usa horas enteras entre 1 y 168, o déjalo vacío para reactivar manualmente"),
   extra_instructions: opt(2000),
 });
 

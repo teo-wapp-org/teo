@@ -232,6 +232,36 @@ export const HELP_ARTICLES: HelpArticle[] = [
 
   // ── 3. OPERACIÓN Y KANBAN (4 artículos) ────────────────────────────────────
   {
+    slug: "coexistencia-whatsapp-business",
+    category: "whatsapp",
+    title: "Coexistencia: usar Teo y la app de WhatsApp Business en el mismo número",
+    summary: "Cómo funciona la coexistencia oficial de Meta, la pausa automática cuando respondes desde el celular y cómo mantenerla activa.",
+    readTime: "3 min",
+    keywords: ["coexistencia", "celular", "app", "whatsapp business", "ecos", "pausa", "desinstalar"],
+    sections: [
+      {
+        heading: "Qué es la coexistencia",
+        body: "Con el modo coexistencia de Meta puedes seguir usando la app de WhatsApp Business en tu celular mientras Teo atiende tus ventas por la Cloud API oficial en el mismo número.",
+      },
+      {
+        heading: "Qué pasa cuando respondes desde tu celular",
+        bullets: [
+          "Todo mensaje que escribes desde la app de WhatsApp Business aparece en el chat de Teo con la etiqueta Comercio (app), sin duplicados.",
+          "Para no pisarse contigo, Teo pausa automáticamente sus respuestas en esa conversación apenas detecta tu mensaje.",
+          "En Configuración → Teo puedes elegir si Teo se reactiva solo después de N horas sin mensajes tuyos (por ejemplo 4 horas) o únicamente cuando tú lo reactivas manualmente.",
+        ],
+      },
+      {
+        heading: "Límites y cuidado para que no se desconecte",
+        bullets: [
+          "Abre la app de WhatsApp Business en tu celular al menos una vez cada 14 días para que Meta mantenga la coexistencia activa.",
+          "Si desinstalas la app o cambias el número a WhatsApp personal, la coexistencia se desconecta y deberás volver a vincular desde Configuración → WhatsApp.",
+          "Los mensajes enviados desde la app no consumen tu cupo mensual de mensajes de Teo.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "tablero-kanban-de-casos",
     category: "operacion",
     title: "Cómo funciona el tablero Kanban de casos",

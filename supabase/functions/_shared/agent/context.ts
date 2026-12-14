@@ -16,7 +16,7 @@ export type OrgContext = {
   settings: {
     enabled: boolean; mode: "piloto" | "copiloto"; display_name: string; greeting: string | null;
     out_of_hours_message: string | null; escalation_keywords: string[]; escalation_amount_usd: number | null;
-    extra_instructions: string | null;
+    extra_instructions: string | null; app_echo_resume_hours: number | null;
   };
   stores: { id: string; name: string; address: string | null; city: string | null; phone: string | null; hours: Hours; delivery_available: boolean; delivery_notes: string | null }[];
   paymentMethods: { id: string; type: string; label: string; details: Record<string, unknown>; instructions: string | null }[];
@@ -35,7 +35,7 @@ export async function loadOrgContext(db: SupabaseClient, orgId: string): Promise
   const [org, profile, settings, stores, pms, cats, count] = await Promise.all([
     db.from("organizations").select("id, name, rubro, status, timezone, currency").eq("id", orgId).single(),
     db.from("business_profiles").select("description, tone, use_usted, use_emojis, policies, faqs, website, instagram, phone").eq("org_id", orgId).maybeSingle(),
-    db.from("agent_settings").select("enabled, mode, display_name, greeting, out_of_hours_message, escalation_keywords, escalation_amount_usd, extra_instructions").eq("org_id", orgId).maybeSingle(),
+    db.from("agent_settings").select("enabled, mode, display_name, greeting, out_of_hours_message, escalation_keywords, escalation_amount_usd, extra_instructions, app_echo_resume_hours").eq("org_id", orgId).maybeSingle(),
     db.from("stores").select("id, name, address, city, phone, hours, delivery_available, delivery_notes").eq("org_id", orgId).eq("active", true).order("name"),
     db.from("payment_methods").select("id, type, label, details, instructions").eq("org_id", orgId).eq("active", true).order("sort_order"),
     db.from("product_categories").select("id, name").eq("org_id", orgId).order("sort_order"),
@@ -57,7 +57,7 @@ export async function loadOrgContext(db: SupabaseClient, orgId: string): Promise
     }) as OrgContext["profile"],
     settings: (settings.data ?? {
       enabled: true, mode: "piloto", display_name: "Teo", greeting: null, out_of_hours_message: null,
-      escalation_keywords: [], escalation_amount_usd: null, extra_instructions: null,
+      escalation_keywords: [], escalation_amount_usd: null, extra_instructions: null, app_echo_resume_hours: 4,
     }) as OrgContext["settings"],
     stores: must(stores, "stores") ?? [],
     paymentMethods: must(pms, "payment_methods") ?? [],

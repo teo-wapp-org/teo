@@ -195,7 +195,7 @@ export type MessageAuthorKind = "cliente" | "teo" | "operador" | "sistema";
 export function authorKind(author: string): MessageAuthorKind {
   if (author === "cliente") return "cliente";
   if (author === "teo") return "teo";
-  if (author.startsWith("user:")) return "operador";
+  if (author.startsWith("user:") || author === "comercio_app") return "operador";
   return "sistema";
 }
 
