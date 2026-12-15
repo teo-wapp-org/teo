@@ -1,4 +1,5 @@
-import { AlertTriangle, CheckCircle2, CreditCard } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, CheckCircle2, CreditCard, FileText } from "lucide-react";
 import { Section } from "@/components/forms/fields";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,6 +15,7 @@ import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { canEditConfig } from "@/lib/org-editor";
 import { SUBSCRIPTION_LABELS } from "@/lib/schemas/admin";
 import { createClient } from "@/lib/supabase/server";
+import { BillingProfileForm } from "./billing-profile-form";
 import { ReportPaymentForm } from "./report-payment-form";
 
 export const metadata = { title: "Mi plan · Configuración" };
@@ -24,7 +26,7 @@ export default async function MiPlanPage({ params }: PageProps<"/app/[org]/confi
   const canEdit = canEditConfig(ctx);
   const supabase = await createClient();
 
-  const [subRes, usageRes, plansRes, paymentsRes, pub] = await Promise.all([
+  const [subRes, usageRes, plansRes, paymentsRes, orgBillingRes, pub] = await Promise.all([
     supabase
       .from("subscriptions")
       .select("plan_id, status, trial_ends_at, current_period_start, current_period_end, plan:plans(id, name, price_usd_month, teo_messages_month)")
@@ -44,10 +46,15 @@ export default async function MiPlanPage({ params }: PageProps<"/app/[org]/confi
       .order("sort_order"),
     supabase
       .from("billing_payments")
-      .select("id, kind, plan_id, extra_messages, provider, amount_usd, reference, status, rejection_reason, created_at, plan:plans(name)")
+      .select("id, invoice_number, kind, plan_id, extra_messages, provider, amount_usd, reference, status, rejection_reason, created_at, plan:plans(name)")
       .eq("org_id", ctx.org.id)
       .order("created_at", { ascending: false })
       .limit(20),
+    supabase
+      .from("organizations")
+      .select("billing_legal_name, billing_tax_id, billing_address, billing_email")
+      .eq("id", ctx.org.id)
+      .maybeSingle(),
     getPublicConfig(),
   ]);
 
@@ -77,6 +84,7 @@ export default async function MiPlanPage({ params }: PageProps<"/app/[org]/confi
 
   const payments = (paymentsRes.data ?? []) as unknown as Array<{
     id: string;
+    invoice_number: string | null;
     kind: string;
     plan_id: string | null;
     extra_messages: number;
@@ -88,6 +96,13 @@ export default async function MiPlanPage({ params }: PageProps<"/app/[org]/confi
     created_at: string;
     plan: { name: string } | null;
   }>;
+
+  const billingProfile = orgBillingRes.data ?? {
+    billing_legal_name: null,
+    billing_tax_id: null,
+    billing_address: null,
+    billing_email: null,
+  };
 
   return (
     <div className="space-y-6">
@@ -165,8 +180,11 @@ export default async function MiPlanPage({ params }: PageProps<"/app/[org]/confi
         canEdit={canEdit}
       />
 
+      {/* Datos de facturación (#35) */}
+      <BillingProfileForm slug={slug} initial={billingProfile} canEdit={canEdit} />
+
       {/* Historial de pagos reportados */}
-      <Section title="Historial de pagos reportados" description="Estado de validación de tus pagos recientes.">
+      <Section title="Historial de pagos reportados" description="Estado de validación y recibos/facturas descargables de tus pagos.">
         {payments.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CheckCircle2 className="size-4" aria-hidden /> Aún no has reportado pagos.
@@ -181,6 +199,7 @@ export default async function MiPlanPage({ params }: PageProps<"/app/[org]/confi
                   <TableHead>Medio y referencia</TableHead>
                   <TableHead className="text-right">Monto</TableHead>
                   <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Recibo</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -204,6 +223,19 @@ export default async function MiPlanPage({ params }: PageProps<"/app/[org]/confi
                       <Badge variant={p.status === "aprobado" ? "secondary" : p.status === "rechazado" ? "destructive" : "outline"}>
                         {BILLING_PAYMENT_STATUS_LABELS[p.status]}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      {p.status === "aprobado" ? (
+                        <Link
+                          href={`/app/${slug}/configuracion/plan/factura/${p.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        >
+                          <FileText className="size-3.5" aria-hidden />
+                          {p.invoice_number ?? "Factura / PDF"}
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

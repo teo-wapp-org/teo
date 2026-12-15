@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPublicConfig } from "@/lib/data/public-config";
+import { CURRENT_TERMS_UPDATED_LABEL, CURRENT_TERMS_VERSION } from "@/lib/legal";
 import { DEFAULT_SUPPORT_EMAIL } from "@/lib/support";
 import { LegalPage } from "../legal-page";
 
@@ -10,7 +11,7 @@ export default async function TerminosPage() {
   const supportEmail = pub.support_email ?? DEFAULT_SUPPORT_EMAIL;
 
   return (
-    <LegalPage title="Términos de servicio" updated="14 de diciembre de 2026">
+    <LegalPage title="Términos de servicio" updated={`${CURRENT_TERMS_UPDATED_LABEL} (versión ${CURRENT_TERMS_VERSION})`}>
       <p>Al crear una cuenta en Teo aceptas estos términos. Si no estás de acuerdo, no uses el servicio.</p>
       <h2>1. El servicio</h2>
       <p>

@@ -159,6 +159,42 @@ export const ReportPaymentSchema = z
 
 export type ReportPaymentInput = z.infer<typeof ReportPaymentSchema>;
 
+// ─────────────────────────────────────────────────────────────
+// Datos fiscales del comercio y numeración de recibos/facturas (#35)
+// ─────────────────────────────────────────────────────────────
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Máximo ${max} caracteres`)
+    .optional()
+    .transform((v) => (v ? v : null));
+
+export const OrgBillingProfileSchema = z.object({
+  billing_legal_name: optText(160),
+  billing_tax_id: optText(40),
+  billing_address: optText(260),
+  billing_email: z
+    .string()
+    .trim()
+    .max(160, "Máximo 160 caracteres")
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || z.email().safeParse(v).success, "Ingresa un correo de facturación válido"),
+});
+
+export type OrgBillingProfileInput = z.infer<typeof OrgBillingProfileSchema>;
+
+/** Formato determinístico de comprobante/factura si la columna aún no fue poblada. */
+export function fallbackInvoiceNumber(paymentId: string, issuedAt: string): string {
+  const d = new Date(issuedAt);
+  const ym = Number.isNaN(d.getTime())
+    ? "000000"
+    : `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  const short = paymentId.replace(/-/g, "").slice(0, 6).toUpperCase() || "000000";
+  return `TEO-${ym}-${short}`;
+}
+
 const ADAPTERS: Record<ManualBillingProviderId, BillingAdapter> = {
   pago_movil: {
     id: "pago_movil",

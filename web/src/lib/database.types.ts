@@ -245,6 +245,7 @@ export type Database = {
           details: Json
           extra_messages: number
           id: string
+          invoice_number: string | null
           kind: string
           org_id: string
           plan_id: string | null
@@ -263,6 +264,7 @@ export type Database = {
           details?: Json
           extra_messages?: number
           id?: string
+          invoice_number?: string | null
           kind: string
           org_id: string
           plan_id?: string | null
@@ -281,6 +283,7 @@ export type Database = {
           details?: Json
           extra_messages?: number
           id?: string
+          invoice_number?: string | null
           kind?: string
           org_id?: string
           plan_id?: string | null
@@ -893,38 +896,59 @@ export type Database = {
       }
       organizations: {
         Row: {
+          billing_address: string | null
+          billing_email: string | null
+          billing_legal_name: string | null
+          billing_tax_id: string | null
           created_at: string
           created_by: string | null
           currency: string
           id: string
           name: string
+          ofac_private_attestation: boolean
           rubro: string | null
           slug: string
           status: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at: string | null
+          terms_version: string | null
           timezone: string
           updated_at: string
         }
         Insert: {
+          billing_address?: string | null
+          billing_email?: string | null
+          billing_legal_name?: string | null
+          billing_tax_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
           id?: string
           name: string
+          ofac_private_attestation?: boolean
           rubro?: string | null
           slug: string
           status?: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           timezone?: string
           updated_at?: string
         }
         Update: {
+          billing_address?: string | null
+          billing_email?: string | null
+          billing_legal_name?: string | null
+          billing_tax_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
           id?: string
           name?: string
+          ofac_private_attestation?: boolean
           rubro?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -1508,6 +1532,7 @@ export type Database = {
           display_phone_number: string | null
           history_sync_status: string
           id: string
+          messaging_limit_tier: string | null
           org_id: string
           phone_number_id: string | null
           quality_rating: string | null
@@ -1690,7 +1715,9 @@ export type Database = {
       }
       connect_whatsapp_account: {
         Args: {
+          p_coexistence?: boolean
           p_display_phone?: string
+          p_messaging_limit_tier?: string
           p_org: string
           p_phone_number_id: string
           p_quality_rating?: string
@@ -1702,16 +1729,28 @@ export type Database = {
         Returns: string
       }
       create_organization: {
-        Args: { p_name: string; p_rubro?: string }
+        Args: {
+          p_name: string
+          p_ofac_private?: boolean
+          p_rubro?: string
+          p_terms_version?: string
+        }
         Returns: {
+          billing_address: string | null
+          billing_email: string | null
+          billing_legal_name: string | null
+          billing_tax_id: string | null
           created_at: string
           created_by: string | null
           currency: string
           id: string
           name: string
+          ofac_private_attestation: boolean
           rubro: string | null
           slug: string
           status: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at: string | null
+          terms_version: string | null
           timezone: string
           updated_at: string
         }

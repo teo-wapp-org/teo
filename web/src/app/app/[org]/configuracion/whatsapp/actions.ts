@@ -57,6 +57,7 @@ export async function connectWhatsappManual(_: WaActionState, formData: FormData
     p_verified_name: check.ok ? check.data.verified_name : undefined,
     p_status: check.ok ? "conectado" : "pendiente",
     p_quality_rating: check.ok ? check.data.quality_rating : undefined,
+    p_messaging_limit_tier: check.ok ? check.data.messaging_limit_tier : undefined,
   });
   if (error) return { error: rpcError(error) };
 

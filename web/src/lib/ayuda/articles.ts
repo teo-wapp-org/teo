@@ -404,13 +404,28 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     slug: "cuidar-calidad-numero-whatsapp",
     category: "buenas-practicas",
-    title: "Buenas prácticas para cuidar la calidad de tu número de WhatsApp",
-    summary: "Mantén tu calificación en verde en Meta y evita restricciones o bloqueos.",
-    readTime: "3 min",
-    keywords: ["calidad", "bloqueo", "spam", "meta", "politicas", "numero", "opt-in"],
+    title: "Calidad de tu número y límites de mensajería en WhatsApp",
+    summary: "Mantén tu calificación en Alta (verde), entiende los niveles diarios de Meta y evita restricciones.",
+    readTime: "4 min",
+    keywords: ["calidad", "limite", "tier", "bloqueo", "spam", "meta", "politicas", "numero", "opt-in", "250", "1k"],
     sections: [
       {
-        heading: "Reglas clave de Meta",
+        heading: "Qué significan la calidad y el límite de mensajería",
+        bullets: [
+          "Calidad Alta (verde), Media (amarilla) o Baja (roja): Meta la calcula según si tus clientes bloquean o reportan tu número en los últimos 7 días.",
+          "Límite de mensajería (tiers): tope de conversaciones iniciadas por tu negocio en 24 horas (250 → 1.000 → 10.000 → 100.000 → Ilimitado).",
+          "Los mensajes que responden a clientes que te escribieron primero (ventana de 24 h) son los más seguros y no suelen disparar restricciones.",
+        ],
+      },
+      {
+        heading: "Cómo subir tu límite automáticamente",
+        bullets: [
+          "Verifica tu negocio en Meta Business Portfolio (esto habilita pasar de 250 a 1.000 clientes/día).",
+          "Mantén la calidad en Alta (verde) y un volumen constante de conversaciones saludables durante 7 días: Meta sube tu tier automáticamente.",
+        ],
+      },
+      {
+        heading: "Reglas clave para mantener calidad Alta",
         bullets: [
           "Nunca envíes mensajes masivos no solicitados: Teo solo responde a clientes que te escriben primero.",
           "No vendas productos prohibidos por la Política de Comercio de Meta (armas, medicamentos controlados sin receta, tabaco, etc.).",
@@ -419,8 +434,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       {
-        heading: "Qué hacer si baja tu calificación",
-        body: "Si Meta muestra calidad Amarilla o Roja en tu WhatsApp Manager, revisa los chats recientes con reclamos, corrige tu información de catálogo/tiempos de entrega y escríbenos a soporte para ayudarte a revisarlo.",
+        heading: "Qué hacer si baja a Media (amarilla) o Baja (roja)",
+        body: "Si tu panel muestra calidad Media o Baja, pausa cualquier envío proactivo, revisa los chats recientes con reclamos, corrige tu información de catálogo o tiempos de entrega y escríbenos a soporte para ayudarte a recuperarla antes de que Meta reduzca tu límite.",
       },
     ],
   },

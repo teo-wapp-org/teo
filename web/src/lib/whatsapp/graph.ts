@@ -2,7 +2,12 @@ import "server-only";
 import { getPublicConfig } from "@/lib/data/platform-config";
 import { graphBase } from "./constants";
 
-export type PhoneInfo = { display_phone_number?: string; verified_name?: string; quality_rating?: string };
+export type PhoneInfo = {
+  display_phone_number?: string;
+  verified_name?: string;
+  quality_rating?: string;
+  messaging_limit_tier?: string;
+};
 type GraphResult<T> = { ok: true; data: T } | { ok: false; reason: string };
 
 /**
@@ -30,7 +35,10 @@ async function graph<T>(path: string, token: string | null, init: RequestInit = 
   }
 }
 
-/** Valida el token: GET /{phone_number_id}?fields=display_phone_number,verified_name,quality_rating */
+/** Valida el token: GET /{phone_number_id}?fields=display_phone_number,verified_name,quality_rating,messaging_limit_tier */
 export function fetchPhoneNumber(phoneNumberId: string, token: string) {
-  return graph<PhoneInfo>(`${encodeURIComponent(phoneNumberId)}?fields=display_phone_number,verified_name,quality_rating`, token);
+  return graph<PhoneInfo>(
+    `${encodeURIComponent(phoneNumberId)}?fields=display_phone_number,verified_name,quality_rating,messaging_limit_tier`,
+    token,
+  );
 }

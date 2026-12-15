@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_BILLING_CONFIG,
+  OrgBillingProfileSchema,
   ReportPaymentSchema,
   computeQuotaBanner,
+  fallbackInvoiceNumber,
   getManualBillingAdapter,
   parseBillingConfig,
 } from "./index";
@@ -125,5 +127,39 @@ describe("billing (#33, #34, #37)", () => {
       now: new Date("2026-12-14T12:00:00.000Z"),
     });
     expect(trial?.code).toBe("trial_expiring");
+  });
+
+  it("valida datos fiscales del comercio y genera número de factura determinístico (#35)", () => {
+    const ok = OrgBillingProfileSchema.parse({
+      billing_legal_name: "  Inversiones Café C.A.  ",
+      billing_tax_id: "J-40123456-7",
+      billing_address: "Caracas, Venezuela",
+      billing_email: "admin@cafe.ve",
+    });
+    expect(ok).toEqual({
+      billing_legal_name: "Inversiones Café C.A.",
+      billing_tax_id: "J-40123456-7",
+      billing_address: "Caracas, Venezuela",
+      billing_email: "admin@cafe.ve",
+    });
+
+    const empty = OrgBillingProfileSchema.parse({
+      billing_legal_name: "",
+      billing_tax_id: "  ",
+      billing_address: "",
+      billing_email: "",
+    });
+    expect(empty).toEqual({
+      billing_legal_name: null,
+      billing_tax_id: null,
+      billing_address: null,
+      billing_email: null,
+    });
+
+    expect(OrgBillingProfileSchema.safeParse({ billing_email: "no-es-correo" }).success).toBe(false);
+
+    expect(
+      fallbackInvoiceNumber("ab12cd34-5678-4000-8000-000000000001", "2026-12-15T14:00:00Z"),
+    ).toBe("TEO-202612-AB12CD");
   });
 });

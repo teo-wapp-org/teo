@@ -131,6 +131,10 @@ Deno.test("coexistencia: parsea smb_message_echoes, smb_app_state_sync, history 
             field: "account_update",
             value: { metadata: { phone_number_id: "111" }, event: "PARTNER_APP_UNINSTALLED" },
           },
+          {
+            field: "phone_number_quality_update",
+            value: { metadata: { phone_number_id: "111" }, event: "FLAGGED", current_limit: "TIER_1K" },
+          },
         ],
       },
     ],
@@ -140,7 +144,10 @@ Deno.test("coexistencia: parsea smb_message_echoes, smb_app_state_sync, history 
   assertEquals(parsed.contactSyncs, [{ phoneNumberId: "111", waId: "584149999999", profileName: "María Gómez" }]);
   assertEquals(parsed.historyItems.length, 1);
   assertEquals([parsed.historyItems[0].direction, parsed.historyItems[0].progress], ["in", 100]);
-  assertEquals(parsed.accountEvents, [{ phoneNumberId: "111", wabaId: "W1", coexistenceStatus: "desconectado", qualityRating: null }]);
+  assertEquals(parsed.accountEvents, [
+    { phoneNumberId: "111", wabaId: "W1", coexistenceStatus: "desconectado", qualityRating: null, messagingLimitTier: null },
+    { phoneNumberId: "111", wabaId: "W1", coexistenceStatus: "en_riesgo", qualityRating: "YELLOW", messagingLimitTier: "TIER_1K" },
+  ]);
 });
 
 Deno.test("extensión y ruta de media", () => {

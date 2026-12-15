@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Clock, Receipt } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileText, Receipt } from "lucide-react";
 import { ReadOnlyNotice } from "@/components/forms/fields";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +23,7 @@ type StatusTab = (typeof STATUS_TABS)[number];
 
 type BillingPaymentRow = {
   id: string;
+  invoice_number: string | null;
   org_id: string;
   kind: string;
   plan_id: string | null;
@@ -65,7 +66,7 @@ export default async function AdminPagosPage({ searchParams }: PageProps<"/admin
     supabase
       .from("billing_payments")
       .select(
-        "id, org_id, kind, plan_id, extra_messages, provider, amount_usd, reference, details, status, rejection_reason, created_at, reviewed_at, org:organizations(name, slug), plan:plans(name)",
+        "id, invoice_number, org_id, kind, plan_id, extra_messages, provider, amount_usd, reference, details, status, rejection_reason, created_at, reviewed_at, org:organizations(name, slug), plan:plans(name)",
       )
       .eq("status", tab)
       .order("created_at", { ascending: false })
@@ -192,8 +193,16 @@ export default async function AdminPagosPage({ searchParams }: PageProps<"/admin
                         <TableCell className="text-right">
                           {p.status === "pendiente" && canEdit ? (
                             <BillingReviewButtons paymentId={p.id} />
+                          ) : p.status === "aprobado" ? (
+                            <Link
+                              href={`/admin/pagos/${p.id}/factura`}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                            >
+                              <FileText className="size-3.5" aria-hidden />
+                              {p.invoice_number ?? "Factura / PDF"}
+                            </Link>
                           ) : (
-                            <Badge variant={p.status === "aprobado" ? "secondary" : "outline"}>
+                            <Badge variant="outline">
                               {BILLING_PAYMENT_STATUS_LABELS[p.status as StatusTab] ?? p.status}
                             </Badge>
                           )}

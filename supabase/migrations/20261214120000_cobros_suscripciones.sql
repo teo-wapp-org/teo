@@ -79,17 +79,19 @@ alter table public.billing_payments enable row level security;
 
 drop policy if exists "billing_payments_select" on public.billing_payments;
 create policy "billing_payments_select" on public.billing_payments
-  for select using (
-    public.has_org_role(org_id, 'operador') or public.is_platform_admin()
+  for select to authenticated using (
+    public.is_org_member(org_id) or public.is_platform_admin()
   );
 
 drop policy if exists "billing_payments_insert_admin" on public.billing_payments;
 create policy "billing_payments_insert_admin" on public.billing_payments
-  for insert with check (
-    public.has_org_role(org_id, 'admin')
+  for insert to authenticated with check (
+    public.has_org_role(org_id, array['owner','admin']::public.org_role[])
     and status = 'pendiente'
     and submitted_by = auth.uid()
   );
+
+grant select, insert on public.billing_payments to authenticated;
 
 -- 3) RPC de aprobación / rechazo en /admin (atómico, solo superadmin, auditado)
 create or replace function public.admin_review_billing_payment(

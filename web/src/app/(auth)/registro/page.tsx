@@ -70,10 +70,12 @@ export default async function RegistroPage({ searchParams }: PageProps<"/registr
           <p className="text-xs text-muted-foreground">Mínimo 8 caracteres.</p>
         </div>
         <label className="flex cursor-pointer items-start gap-2 text-sm text-muted-foreground">
-          <input type="checkbox" name="terms" className="mt-0.5 size-4 accent-[var(--cta)]" required />
+          <input type="checkbox" name="terms" className="mt-0.5 size-4 shrink-0 accent-[var(--cta)]" required />
           <span>
-            Acepto los <Link href="/terminos" target="_blank" className="underline">términos</Link> y la{" "}
-            <Link href="/privacidad" target="_blank" className="underline">política de privacidad</Link>.
+            Acepto los <Link href="/terminos" target="_blank" className="underline">términos de servicio</Link> y la{" "}
+            <Link href="/privacidad" target="_blank" className="underline">política de privacidad</Link>, y declaro que
+            actúo en nombre de un comercio privado (no soy entidad gubernamental, empresa estatal ni persona/entidad
+            sujeta a sanciones internacionales OFAC).
           </span>
         </label>
       </AuthForm>

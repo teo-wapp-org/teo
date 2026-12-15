@@ -3,10 +3,39 @@
 import { revalidatePath } from "next/cache";
 import { done, fail, zodFail, type ActionState } from "@/lib/action-state";
 import { requireOrg, requireUser } from "@/lib/auth";
-import { ReportPaymentSchema, getManualBillingAdapter } from "@/lib/billing";
+import { OrgBillingProfileSchema, ReportPaymentSchema, getManualBillingAdapter } from "@/lib/billing";
 import { getPublicConfig } from "@/lib/data/public-config";
 import type { Json } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
+
+export async function saveOrgBillingProfileAction(slug: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const ctx = await requireOrg(slug);
+  if (ctx.impersonating || (ctx.role !== "owner" && ctx.role !== "admin")) {
+    return fail("Solo el dueño o un administrador del comercio puede editar los datos de facturación.");
+  }
+
+  const parsed = OrgBillingProfileSchema.safeParse(Object.fromEntries(fd.entries()));
+  if (!parsed.success) return zodFail(parsed.error);
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("organizations")
+    .update({
+      billing_legal_name: parsed.data.billing_legal_name,
+      billing_tax_id: parsed.data.billing_tax_id,
+      billing_address: parsed.data.billing_address,
+      billing_email: parsed.data.billing_email,
+    })
+    .eq("id", ctx.org.id);
+
+  if (error) {
+    return fail("No pudimos guardar los datos de facturación. Intenta nuevamente.");
+  }
+
+  revalidatePath(`/app/${slug}/configuracion/plan`);
+  return done("Datos de facturación actualizados. Aparecerán en tus próximos recibos y facturas.");
+}
 
 export async function reportBillingPaymentAction(slug: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireUser();

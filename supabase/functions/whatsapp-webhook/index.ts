@@ -105,6 +105,7 @@ const deps: WebhookDeps = {
         p_coexistence_status: a.coexistenceStatus ?? null,
         p_history_sync_status: a.historySyncStatus ?? null,
         p_quality_rating: a.qualityRating ?? null,
+        p_messaging_limit_tier: a.messagingLimitTier ?? null,
       }),
     );
   },

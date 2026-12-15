@@ -62,6 +62,7 @@ export interface WebhookDeps {
     coexistenceStatus?: string | null;
     historySyncStatus?: string | null;
     qualityRating?: string | null;
+    messagingLimitTier?: string | null;
   }): Promise<void>;
   waitUntil(p: Promise<unknown>): void;
   log: Logger;
@@ -230,6 +231,7 @@ export async function processPayload(payload: WebhookPayload, deps: WebhookDeps)
           accountId: acc.account_id,
           coexistenceStatus: ev.coexistenceStatus,
           qualityRating: ev.qualityRating,
+          messagingLimitTier: ev.messagingLimitTier,
         });
       } catch (err) {
         sum.errors++;

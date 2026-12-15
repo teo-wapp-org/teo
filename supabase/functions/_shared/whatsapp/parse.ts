@@ -58,6 +58,7 @@ export interface AccountStateEvent {
   wabaId: string | null;
   coexistenceStatus: "activo" | "en_riesgo" | "desconectado" | null;
   qualityRating: string | null;
+  messagingLimitTier: string | null;
 }
 
 export interface ParsedWebhook {
@@ -237,12 +238,17 @@ export function parseWebhook(payload: WebhookPayload): ParsedWebhook {
           field === "phone_number_quality_update" && typeof value.event === "string"
             ? (ev.includes("GREEN") ? "GREEN" : ev.includes("YELLOW") || ev.includes("FLAGGED") ? "YELLOW" : ev.includes("RED") ? "RED" : null)
             : null;
-        if (coexistenceStatus || qualityRating) {
+        const messagingLimitTier =
+          field === "phone_number_quality_update" && typeof value.current_limit === "string" && value.current_limit.trim()
+            ? value.current_limit.trim().toUpperCase()
+            : null;
+        if (coexistenceStatus || qualityRating || messagingLimitTier) {
           out.accountEvents.push({
             phoneNumberId,
             wabaId: entry.id ?? null,
             coexistenceStatus,
             qualityRating,
+            messagingLimitTier,
           });
         }
       }

@@ -34,7 +34,12 @@ const body = z.object({
 });
 
 type GraphResult<T> = { ok: true; data: T } | { ok: false; reason: string };
-export type PhoneInfo = { display_phone_number?: string; verified_name?: string; quality_rating?: string };
+export type PhoneInfo = {
+  display_phone_number?: string;
+  verified_name?: string;
+  quality_rating?: string;
+  messaging_limit_tier?: string;
+};
 
 const randomPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
 
@@ -119,7 +124,13 @@ export function createConnectApp(deps: ConnectDeps) {
       if (!reg.ok) return c.json({ error: `No pudimos registrar el número: ${reg.reason}` }, 502);
     }
 
-    const info = await graph<PhoneInfo>(base, `${encodeURIComponent(phone_number_id)}?fields=display_phone_number,verified_name,quality_rating`, token, {}, [token]);
+    const info = await graph<PhoneInfo>(
+      base,
+      `${encodeURIComponent(phone_number_id)}?fields=display_phone_number,verified_name,quality_rating,messaging_limit_tier`,
+      token,
+      {},
+      [token],
+    );
     const { error } = await udb.rpc("connect_whatsapp_account", {
       p_org: org_id,
       p_phone_number_id: phone_number_id,
@@ -130,6 +141,7 @@ export function createConnectApp(deps: ConnectDeps) {
       p_status: "conectado",
       p_quality_rating: info.ok ? info.data.quality_rating ?? null : null,
       p_coexistence: Boolean(coexistence),
+      p_messaging_limit_tier: info.ok ? info.data.messaging_limit_tier ?? null : null,
     });
     if (error) {
       log("connect_rpc_failed", { code: error.code ?? null });

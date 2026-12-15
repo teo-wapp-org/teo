@@ -39,7 +39,7 @@ function setup(opts: {
     if (u.includes("oauth/access_token")) return opts.fail === "oauth" ? err(`bad code with ${SECRET}`) : Promise.resolve(Response.json({ access_token: "EAAtokenDelComercio123456" }));
     if (u.includes("subscribed_apps")) return opts.fail === "subscribe" ? err("no") : Promise.resolve(Response.json({ success: true }));
     if (u.includes("/register")) return opts.fail === "register" ? err("pin") : Promise.resolve(Response.json({ success: true }));
-    return Promise.resolve(Response.json({ display_phone_number: "+593 99 123 4567", verified_name: "Café Teo", quality_rating: "GREEN" }));
+    return Promise.resolve(Response.json({ display_phone_number: "+593 99 123 4567", verified_name: "Café Teo", quality_rating: "GREEN", messaging_limit_tier: "TIER_1K" }));
   }) as typeof fetch;
   const app = createConnectApp({ db, userDb, fetch: fetchFn, pin: () => "123456", config: new ConfigStore({ env: { get: () => undefined }, log: () => {} }) });
   const post = (body: unknown, auth: string | null = "Bearer user-jwt") =>
@@ -65,6 +65,7 @@ Deno.test("whatsapp-connect: flujo completo con app secret de Vault y RPC con el
   assertEquals(connect.args?.p_token, "EAAtokenDelComercio123456");
   assertEquals(connect.args?.p_status, "conectado");
   assertEquals(connect.args?.p_verified_name, "Café Teo");
+  assertEquals(connect.args?.p_messaging_limit_tier, "TIER_1K");
 });
 
 Deno.test("whatsapp-connect: coexistencia no registra el número y guarda p_coexistence", async () => {
