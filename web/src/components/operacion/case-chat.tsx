@@ -1,16 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AlertCircle, ArrowRightLeft, Check, CheckCheck, Clock, FileText, Loader2, Send, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { sendMessageAction, setSuggestionStateAction } from "@/lib/actions/operacion";
+import { sendMessageAction, sendTemplateMessageAction, setSuggestionStateAction } from "@/lib/actions/operacion";
 import { authorKind, STATUS_LABEL, windowState } from "@/lib/casos";
 import type { CaseEvent, ChatMessage, Suggestion } from "@/lib/data/operacion";
 import { dayKey, formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtime } from "@/lib/supabase/use-realtime";
 import { cn } from "@/lib/utils";
+import { renderTemplateBody, type WhatsappTemplateLite } from "@/lib/whatsapp/templates";
 import { useNow, type MemberLite } from "./bits";
 
 const MESSAGE_SELECT = "id, direction, author, type, body, media_path, media_mime, status, error, created_at";
@@ -21,6 +23,9 @@ export type ChatHandle = { focusComposer: () => void; applySuggestion: (index: n
 type Props = {
   slug: string;
   caseId: string;
+  caseNumber?: number;
+  contactName?: string;
+  templates?: WhatsappTemplateLite[];
   messages: ChatMessage[];
   hasMore: boolean;
   events: CaseEvent[];
@@ -38,7 +43,10 @@ function mergeById<T extends { id: string }>(a: T[], b: T[]): T[] {
 }
 
 export const CaseChat = forwardRef<ChatHandle, Props>(function CaseChat(props, ref) {
-  const { slug, caseId, channel, lastInboundAt, members, readOnly } = props;
+  const { slug, caseId, caseNumber, contactName, templates = [], channel, lastInboundAt, members, readOnly } = props;
+  const [selectedTplId, setSelectedTplId] = useState<string>(templates[0]?.id ?? "");
+  const [tplParams, setTplParams] = useState<string[]>(() => [contactName ?? "", caseNumber ? String(caseNumber) : ""]);
+  const [sendingTpl, startSendTpl] = useTransition();
   const [messages, setMessages] = useState(props.messages);
   const [srcMessages, setSrcMessages] = useState(props.messages);
   if (srcMessages !== props.messages) {
@@ -194,6 +202,47 @@ export const CaseChat = forwardRef<ChatHandle, Props>(function CaseChat(props, r
     });
   }
 
+  const activeTemplate = templates.find((t) => t.id === selectedTplId) ?? templates[0] ?? null;
+  const requiredParams = activeTemplate
+    ? Array.from({ length: activeTemplate.variables_count }, (_, i) => tplParams[i] ?? "")
+    : [];
+
+  function sendTemplate() {
+    if (!activeTemplate || readOnly || sendingTpl) return;
+    if (requiredParams.some((v) => !v.trim())) {
+      toast.error("Completa todas las variables de la plantilla antes de enviar.");
+      return;
+    }
+    startSendTpl(async () => {
+      const res = await sendTemplateMessageAction(slug, {
+        caseId,
+        templateId: activeTemplate.id,
+        params: requiredParams,
+      });
+      if (!res.ok) {
+        toast.error("No se envió la plantilla", { description: res.error });
+        return;
+      }
+      toast.success(`Plantilla “${activeTemplate.name}” enviada.`);
+      stickToBottom.current = true;
+      if (res.id) {
+        const optimistic: ChatMessage = {
+          id: res.id,
+          direction: "out",
+          author: "user:me",
+          type: "template",
+          body: res.body ?? renderTemplateBody(activeTemplate.body_text, requiredParams),
+          media_path: null,
+          media_mime: null,
+          status: channel === "whatsapp" ? "queued" : "sent",
+          error: null,
+          created_at: new Date().toISOString(),
+        };
+        setMessages((cur) => (cur.some((m) => m.id === res.id) ? cur : [...cur, optimistic]));
+      }
+    });
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
@@ -259,6 +308,72 @@ export const CaseChat = forwardRef<ChatHandle, Props>(function CaseChat(props, r
       </div>
 
       <div className="space-y-2 border-t border-border bg-card p-2">
+        {!win.open && channel === "whatsapp" && !readOnly && (
+          <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-foreground">Enviar plantilla aprobada (reabrir ventana de 24 h)</p>
+              <Link href={`/app/${slug}/configuracion/whatsapp#plantillas`} className="text-primary underline">
+                Gestionar plantillas
+              </Link>
+            </div>
+            {templates.length === 0 ? (
+              <p className="text-muted-foreground">
+                Aún no tienes plantillas aprobadas cargadas. Regístralas en{" "}
+                <Link href={`/app/${slug}/configuracion/whatsapp#plantillas`} className="font-medium text-foreground underline">
+                  Configuración → WhatsApp
+                </Link>{" "}
+                para volver a escribir a este cliente.
+              </p>
+            ) : (
+              activeTemplate && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor={`tpl-select-${caseId}`} className="sr-only">Elegir plantilla</label>
+                    <select
+                      id={`tpl-select-${caseId}`}
+                      value={activeTemplate.id}
+                      onChange={(e) => setSelectedTplId(e.target.value)}
+                      className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                    >
+                      {templates.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.language})
+                        </option>
+                      ))}
+                    </select>
+                    <Button type="button" variant="cta" size="sm" onClick={sendTemplate} disabled={sendingTpl}>
+                      {sendingTpl ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
+                      Enviar plantilla
+                    </Button>
+                  </div>
+                  {activeTemplate.variables_count > 0 && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {requiredParams.map((val, idx) => (
+                        <input
+                          key={idx}
+                          type="text"
+                          value={val}
+                          onChange={(e) => {
+                            const next = [...requiredParams];
+                            next[idx] = e.target.value;
+                            setTplParams(next);
+                          }}
+                          placeholder={`Variable {{${idx + 1}}}`}
+                          aria-label={`Variable ${idx + 1} de la plantilla`}
+                          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <p className="rounded-lg bg-card px-2.5 py-1.5 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">Vista previa: </span>
+                    {renderTemplateBody(activeTemplate.body_text, requiredParams)}
+                  </p>
+                </div>
+              )
+            )}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Sugerencias de Teo" role="group">
           {suggestions.map((s, i) => (
             <span key={s.id} className="inline-flex max-w-full items-center rounded-full bg-secondary text-secondary-foreground">
@@ -388,6 +503,9 @@ export function Bubble({ m, authorLabel }: { m: ChatMessage; authorLabel: string
           <div className={m.type === "audio" && m.media_path ? "mt-1.5 border-t border-current/15 pt-1.5" : undefined}>
             {m.type === "audio" && m.media_path && (
               <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-70">Nota de voz transcrita</p>
+            )}
+            {m.type === "template" && (
+              <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-70">Plantilla WhatsApp</p>
             )}
             <p className="break-words whitespace-pre-wrap">{m.body}</p>
           </div>

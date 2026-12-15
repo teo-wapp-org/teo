@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getUser, requireOrg } from "@/lib/auth";
 import { dbErrorMessage, outboundStatus, suggestionOutcome } from "@/lib/casos";
+import type { Json } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { buildTemplatePayload, renderTemplateBody } from "@/lib/whatsapp/templates";
 
 /**
  * Server Actions del panel operativo. Cada una: valida sesión + membresía (requireOrg), bloquea la
@@ -106,6 +108,70 @@ export async function sendMessageAction(slug: string, input: z.input<typeof Send
     }
     revalidatePath(`/app/${slug}`, "layout");
     return { ok: true, id: data.id as string };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const SendTemplateInput = z.object({
+  caseId: z.uuid(),
+  templateId: z.uuid(),
+  params: z.array(z.string().trim().min(1, "Completa todas las variables de la plantilla").max(200)).max(10).default([]),
+});
+
+/** Envía una plantilla aprobada de Meta (única forma permitida por WhatsApp fuera de la ventana de 24 h, #97). */
+export async function sendTemplateMessageAction(
+  slug: string,
+  input: z.input<typeof SendTemplateInput>,
+): Promise<ActionResult & { id?: string; body?: string }> {
+  try {
+    const g = await guard(slug);
+    if ("error" in g) return { ok: false, error: g.error! };
+    const { caseId, templateId, params } = SendTemplateInput.parse(input);
+    const c = await caseOfOrg(g.supabase, g.org.id, caseId);
+    if (!c) return { ok: false, error: "No encontramos el caso." };
+
+    const { data: tpl, error: tplErr } = await g.supabase
+      .from("whatsapp_templates")
+      .select("id, name, language, status, body_text, variables_count")
+      .eq("org_id", g.org.id)
+      .eq("id", templateId)
+      .maybeSingle();
+    if (tplErr || !tpl) return { ok: false, error: "No encontramos la plantilla seleccionada." };
+    if (tpl.status !== "APPROVED") return { ok: false, error: "Solo puedes enviar plantillas en estado Aprobada." };
+    if (params.length < tpl.variables_count) {
+      return { ok: false, error: `Esta plantilla requiere ${tpl.variables_count} variable${tpl.variables_count === 1 ? "" : "s"}.` };
+    }
+
+    const usedParams = params.slice(0, tpl.variables_count);
+    const renderedBody = renderTemplateBody(tpl.body_text, usedParams);
+    const payload = buildTemplatePayload(tpl, usedParams) as unknown as Json;
+
+    const { data, error } = await g.supabase
+      .from("messages")
+      .insert({
+        org_id: g.org.id,
+        conversation_id: c.conversation_id,
+        case_id: c.id,
+        direction: "out",
+        author: `user:${g.user.id}`,
+        type: "template",
+        body: renderedBody,
+        payload,
+        status: outboundStatus(c.conversation.channel),
+      })
+      .select("id")
+      .single();
+    if (error) return fail(error);
+
+    await g.supabase
+      .from("conversations")
+      .update({ last_message_at: new Date().toISOString() })
+      .eq("org_id", g.org.id)
+      .eq("id", c.conversation_id);
+
+    revalidatePath(`/app/${slug}`, "layout");
+    return { ok: true, id: data.id as string, body: renderedBody };
   } catch (e) {
     return fail(e);
   }
