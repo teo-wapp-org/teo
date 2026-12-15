@@ -60,3 +60,16 @@ node scripts/load-test-webhook.mjs --mode health --url https://soyteo.app/api/he
 - **Activar `ai.routing_enabled`** (`#23`) para que consultas simples usen el modelo económico y reduzcan latencia y tokens.
 - **Ajustar `ai.max_tool_iterations`** (p. ej. 6) y `ai.timeout_ms` (45 s) para evitar turnos colgados.
 - **Upgrade a Supabase Pro** (`#46`) antes de superar ~50 comercios activos para ampliar conexiones de Pooler y límites de Edge Functions.
+
+## 4. Resultados registrados (línea base 2026-12-15)
+
+| Prueba | Objetivo | Volumen / Concurrencia | Resultado HTTP | Latencia p50 | Latencia p95 | Máx. | Throughput | Estado |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| Autoprueba local HMAC + idempotencia | `scripts/load-test-webhook.mjs --self-test` | 40 req / 10 conc (25 % dup) | 40/40 `200` (10 dup filtrados) | 8 ms | 41 ms | 41 ms | 539.7 req/s | ✅ |
+| Carga `/api/health` (Vercel Prod + DB ping) | `https://soyteo.app/api/health` | 60 req / 15 conc | 60/60 `200` (0 % err) | 99 ms | 997 ms | 1.132 ms | 39.8 req/s | ✅ |
+| Carga `/api/health` (ráfaga alta) | `https://soyteo.app/api/health` | 100 req / 20 conc | 100/100 `200` (0 % err) | 101 ms | 1.008 ms | 1.062 ms | 67.4 req/s | ✅ |
+| Defensa de borde `whatsapp-webhook` (firmas inválidas) | `teo-dev` Edge Function | 60 req / 15 conc | 60/60 `401` (0 `5xx`) | 114 ms | 1.498 ms | 1.506 ms | 32.2 req/s | ✅ |
+
+**Observaciones:**
+- El arranque en frío (*cold start*) + primera lectura de Vault en Edge Functions ronda `~1.5 s`, mientras que en caliente responde en `114 ms` sin saturación ni errores `5xx`.
+- Pendiente para cerrar `#58` al 100 %: ejecutar el **Escenario B** (ráfaga firmada con el `WHATSAPP_APP_SECRET` real de Meta tras cargar la app de Meta en `/admin/configuracion/whatsapp`) y medir p95 extremo a extremo con `agent-runner` + proveedor IA real.
