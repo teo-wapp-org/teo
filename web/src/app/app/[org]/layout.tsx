@@ -5,6 +5,7 @@ import { SkipLink } from "@/components/a11y/skip-link";
 import { MobileShell, type ShellItem } from "@/components/app/mobile-shell";
 import { ORG_NAV } from "@/components/app/nav";
 import { OrgSwitcher } from "@/components/app/org-switcher";
+import { PwaInstallPrompt } from "@/components/app/pwa-install-prompt";
 import { SidebarLink } from "@/components/app/sidebar-link";
 import { UserMenu } from "@/components/app/user-menu";
 import { RealtimeNotifications } from "@/components/operacion/realtime-notifications";
@@ -75,6 +76,7 @@ export default async function OrgLayout({ children, params }: LayoutProps<"/app/
         <LifeBuoy className="size-4 shrink-0" aria-hidden />
         <span>Ayuda y soporte</span>
       </Link>
+      <PwaInstallPrompt />
       <UserMenu email={user.email ?? ""} isPlatformAdmin={Boolean(platformRole)} />
     </div>
   );
