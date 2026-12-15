@@ -155,7 +155,16 @@ Deno.test("openai: reintenta 429/5xx y falla rápido en 4xx", async () => {
 });
 
 const ai = (provider: AiSettings["provider"], agentModel = "claude-opus-5-5", cheapModel = "claude-haiku-5-5"): AiSettings => ({
-  enabled: true, provider, agentModel, cheapModel, effort: "low", maxToolIterations: 6, timeoutMs: 45_000, debounceSeconds: 4,
+  enabled: true,
+  provider,
+  agentModel,
+  cheapModel,
+  effort: "low",
+  maxToolIterations: 6,
+  timeoutMs: 45_000,
+  debounceSeconds: 4,
+  routingEnabled: false,
+  voiceTranscriptionEnabled: true,
 });
 
 Deno.test("provider: openai con key, sin key y con modelos de Claude configurados", () => {

@@ -30,9 +30,9 @@ Deno.test("receipt: OpenAI serializa bloques image_url multimodales", () => {
 
 Deno.test("receipt: extrae Banco Pichincha, Banco Guayaquil y Produbanco", async () => {
   const samples = [
-    { monto: 20.5, banco: "Banco Pichincha", fecha: "2026-12-13", referencia: "89451230", confianza: "alta" },
-    { monto: 48.5, banco: "Banco Guayaquil", fecha: "2026-12-13", referencia: "BG-004122", confianza: "alta" },
-    { monto: 63.0, banco: "Produbanco", fecha: "2026-12-12", referencia: "992011", confianza: "media" },
+    { monto: 20.5, banco: "Banco Pichincha", fecha: "2026-12-13", referencia: "89451230", confianza: "alta" as const },
+    { monto: 48.5, banco: "Banco Guayaquil", fecha: "2026-12-13", referencia: "BG-004122", confianza: "alta" as const },
+    { monto: 63.0, banco: "Produbanco", fecha: "2026-12-12", referencia: "992011", confianza: "media" as const },
   ];
 
   for (const s of samples) {
