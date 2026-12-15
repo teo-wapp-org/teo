@@ -17,10 +17,19 @@ const ai = { enabled: "on", provider: "fake", agent_model: "claude-opus-5-5", ch
 
 describe("ajustes", () => {
   it("IA: convierte segundos a ms y valida rangos", () => {
-    const r = AiSettingSchema.parse(ai);
-    expect(r).toMatchObject({ enabled: true, provider: "fake", timeout_ms: 45000, max_tool_iterations: 6, debounce_seconds: 4 });
+    const r = AiSettingSchema.parse({ ...ai, routing_enabled: "on", voice_transcription_enabled: "on" });
+    expect(r).toMatchObject({
+      enabled: true,
+      provider: "fake",
+      timeout_ms: 45000,
+      max_tool_iterations: 6,
+      debounce_seconds: 4,
+      routing_enabled: true,
+      voice_transcription_enabled: true,
+    });
     expect(r).not.toHaveProperty("timeout_s");
     expect(AiSettingSchema.parse({ ...ai, enabled: undefined }).enabled).toBe(false);
+    expect(AiSettingSchema.parse({ ...ai }).routing_enabled).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, max_tool_iterations: "50" }).success).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, max_tool_iterations: "2.5" }).success).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, provider: "otro" }).success).toBe(false);

@@ -107,6 +107,25 @@ export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdi
             <ChoiceChips name="effort" legend="Esfuerzo de razonamiento" defaultValue={initial.effort} options={AI_EFFORTS.map((e) => ({ value: e, label: EFFORT_LABELS[e] }))} />
           </Section>
 
+          <Section title="Optimización y notas de voz" description="Control de costos por turno y transcripción automática de audios de WhatsApp.">
+            <div className="space-y-3">
+              <Switch
+                id="ai-routing_enabled"
+                name="routing_enabled"
+                defaultChecked={initial.routing_enabled}
+                label="Enrutamiento inteligente de modelos"
+                description="Usa el modelo económico en saludos y consultas cortas; sube automáticamente al modelo del agente en pedidos, pagos, reclamos o archivos."
+              />
+              <Switch
+                id="ai-voice_transcription_enabled"
+                name="voice_transcription_enabled"
+                defaultChecked={initial.voice_transcription_enabled}
+                label="Transcripción automática de notas de voz"
+                description="Transcribe audios entrantes de WhatsApp (con OpenAI o Gemini) para que Teo y tu equipo los lean como texto."
+              />
+            </div>
+          </Section>
+
           <Section title="Límites y tiempos">
             <div className="grid gap-4 sm:grid-cols-3">
               <Field htmlFor="ai-max_tool_iterations" label="Máx. iteraciones de herramientas" hint="Entre 1 y 20." error={errors.max_tool_iterations}>

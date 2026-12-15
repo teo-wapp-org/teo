@@ -57,6 +57,8 @@ jobs:
           deno test --allow-env
           _shared/config_test.ts
           _shared/llm/openai_test.ts
+          _shared/agent/audio_test.ts
+          _shared/agent/routing_test.ts
           _shared/agent/text_test.ts
           _shared/agent/receipt_test.ts
           _shared/agent/security_test.ts

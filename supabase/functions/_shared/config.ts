@@ -21,6 +21,10 @@ export type AiSettings = {
   maxToolIterations: number;
   timeoutMs: number;
   debounceSeconds: number;
+  /** Enrutamiento automático: modelo económico por defecto y potente cuando hace falta (#23). */
+  routingEnabled: boolean;
+  /** Transcripción automática de notas de voz de WhatsApp (#24, D-07). */
+  voiceTranscriptionEnabled: boolean;
 };
 
 export type MetaSettings = {
@@ -139,6 +143,8 @@ export function buildConfig(raw: Raw, env: EnvReader): PlatformConfig {
       maxToolIterations: int(ai.max_tool_iterations, env.get("TEO_MAX_TOOL_ITERATIONS"), 6, 1, 20),
       timeoutMs: int(ai.timeout_ms, env.get("TEO_AGENT_TIMEOUT_MS"), 45_000, 5_000, 140_000),
       debounceSeconds: int(ai.debounce_seconds, env.get("TEO_DEBOUNCE_SECONDS"), 4, 0, 60),
+      routingEnabled: bool(ai.routing_enabled, env.get("TEO_AI_ROUTING_ENABLED"), false),
+      voiceTranscriptionEnabled: bool(ai.voice_transcription_enabled, env.get("TEO_VOICE_TRANSCRIPTION_ENABLED"), true),
     },
     meta: {
       appId: str(meta.app_id, env.get("META_APP_ID"), null),

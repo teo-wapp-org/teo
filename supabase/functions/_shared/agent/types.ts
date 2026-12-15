@@ -13,6 +13,12 @@ export type AgentDeps = {
   maxToolIterations?: number;
   /** Interruptor global de la IA (ajuste ai.enabled). false → Teo no responde, solo sugiere. */
   aiEnabled?: boolean;
+  /** Enrutamiento inteligente de modelos: económico por defecto, potente si hay complejidad (#23). */
+  modelRouting?: boolean;
+  /** Transcripción automática de notas de voz entrantes (#24). */
+  voiceTranscriptionEnabled?: boolean;
+  /** Función inyectable de transcripción de audio (#24). */
+  transcribeAudio?: (bytes: Uint8Array, mime: string) => Promise<{ ok: true; text: string; provider: "openai" | "gemini" } | { ok: false; reason: string }>;
   /** Error de configuración (p. ej. falta la key de Anthropic → se usó fake). Se registra en agent_runs. */
   configError?: string | null;
   /** Resuelve llm y ajustes desde la configuración de la plataforma en cada turno (ver runtime.ts). */
@@ -20,7 +26,10 @@ export type AgentDeps = {
   log?: (event: string, data?: Record<string, unknown>) => void;
 };
 
-export type AgentRuntime = Pick<AgentDeps, "llm" | "timeoutMs" | "maxToolIterations" | "aiEnabled" | "configError">;
+export type AgentRuntime = Pick<
+  AgentDeps,
+  "llm" | "timeoutMs" | "maxToolIterations" | "aiEnabled" | "modelRouting" | "voiceTranscriptionEnabled" | "transcribeAudio" | "configError"
+>;
 
 export type OutboundReply = {
   messageId: string;

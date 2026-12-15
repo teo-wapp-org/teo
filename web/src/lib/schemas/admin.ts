@@ -96,6 +96,8 @@ export const AiSettingSchema = z
     max_tool_iterations: int(1, 20, "el máximo de iteraciones"),
     timeout_s: int(5, 300, "el tiempo máximo"),
     debounce_seconds: int(0, 60, "la espera"),
+    routing_enabled: bool,
+    voice_transcription_enabled: bool,
   })
   .transform(({ timeout_s, ...v }) => {
     const d = v.provider === "fake" ? null : DEFAULT_MODELS[v.provider];
@@ -215,6 +217,8 @@ export type AiSettings = {
   max_tool_iterations: number;
   timeout_ms: number;
   debounce_seconds: number;
+  routing_enabled: boolean;
+  voice_transcription_enabled: boolean;
 };
 export type MetaSettings = { app_id: string | null; es_config_id: string | null; graph_version: string; manual_connection_enabled: boolean };
 export type SignupSettings = { enabled: boolean; require_email_confirmation: boolean; trial_plan: string; trial_days: number };
@@ -255,7 +259,18 @@ export type PlatformSettings = {
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
-  ai: { enabled: true, provider: "fake", agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5", effort: "low", max_tool_iterations: 6, timeout_ms: 45000, debounce_seconds: 4 },
+  ai: {
+    enabled: true,
+    provider: "fake",
+    agent_model: "claude-opus-5-5",
+    cheap_model: "claude-haiku-5-5",
+    effort: "low",
+    max_tool_iterations: 6,
+    timeout_ms: 45000,
+    debounce_seconds: 4,
+    routing_enabled: false,
+    voice_transcription_enabled: true,
+  },
   meta: { app_id: null, es_config_id: null, graph_version: "v24.0", manual_connection_enabled: true },
   signup: { enabled: true, require_email_confirmation: false, trial_plan: "negocio", trial_days: 14 },
   places: { enabled: true },

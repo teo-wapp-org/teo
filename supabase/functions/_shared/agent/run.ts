@@ -14,9 +14,11 @@
 // 5. Guarda las respuestas en messages (queued si WhatsApp, sent si simulador), registra agent_runs
 //    e incrementa el uso (increment_teo_usage; el simulador no consume cupo).
 import { addUsage, emptyUsage, type LlmMessage, type LlmToolResultBlock, textOf, toolUsesOf } from "../llm/types.ts";
+import { transcribePendingAudios } from "./audio.ts";
 import { escalateCase, ensureOpenCase, moveCase } from "./cases.ts";
 import { loadCaseState, loadOrgContext, quotaStatus } from "./context.ts";
 import { buildHistory, buildOrgContext, buildVolatile, systemBlocks } from "./prompt.ts";
+import { selectTurnTask } from "./routing.ts";
 import { generateSuggestions, loadCaseHistory } from "./suggest.ts";
 import { sanitizeReply, unknownAmounts } from "./text.ts";
 import { resolveAgentDeps } from "./runtime.ts";
@@ -116,6 +118,18 @@ export async function runAgentTurn(
     loadCaseHistory(deps, orgId, caseRow.id),
     db.from("contacts").select("name").eq("org_id", orgId).eq("id", conv.contact_id).maybeSingle(),
   ]);
+  // #24: Transcribir notas de voz entrantes pendientes antes de armar el historial
+  await transcribePendingAudios(deps, orgId, rows);
+
+  // #23: Enrutamiento inteligente de modelos (económico por defecto, potente si hay complejidad)
+  const route = selectTurnTask({
+    routingEnabled: Boolean(deps.modelRouting),
+    rows,
+    caseStatus: caseRow.status,
+    hasOrder: Boolean(state.order?.items.length),
+  });
+  log("model_route", { task: route.task, reason: route.reason });
+
   const volatile = buildVolatile(deps.now(), ctx, state, { name: contact.data?.name ?? null });
   const convo: LlmMessage[] = [...buildHistory(rows), { role: "system", content: volatile }];
   const system = systemBlocks(ctx);
@@ -144,7 +158,9 @@ export async function runAgentTurn(
       if (iterations >= (deps.maxToolIterations ?? MAX_TOOL_ITERATIONS)) { error = "max_iterations"; break; }
       let res;
       try {
-        res = await deps.llm.complete({ task: "agent", system, tools: TOOL_DEFS, messages: convo }, { signal: abort.signal });
+        // Si el turno económico dispara múltiples rondas de herramientas, sube al modelo principal.
+        const turnTask = iterations === 0 ? route.task : "agent";
+        res = await deps.llm.complete({ task: turnTask, system, tools: TOOL_DEFS, messages: convo }, { signal: abort.signal });
       } catch (e) {
         llmFailures++;
         log("llm_error", { error: String(e), attempt: llmFailures });

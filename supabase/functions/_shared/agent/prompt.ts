@@ -138,7 +138,10 @@ export function buildHistory(rows: HistoryMessage[], maxTurns = MAX_HISTORY_TURN
     const role = r.direction === "in" ? "user" : "assistant";
     let text = r.body?.trim() ?? "";
     if (text.length > MAX_HISTORY_MSG_CHARS) text = `${text.slice(0, MAX_HISTORY_MSG_CHARS - 1).trimEnd()}…`;
-    if (r.type !== "text") text = `[${r.type === "image" ? "imagen" : r.type === "document" ? "documento" : r.type}${r.media_path ? " adjunta" : ""}]${text ? ` ${text}` : ""}`;
+    if (r.type !== "text") {
+      const kind = r.type === "image" ? "imagen" : r.type === "document" ? "documento" : r.type === "audio" ? "nota de voz" : r.type;
+      text = `[${kind}${r.media_path && !text ? " adjunta" : ""}]${text ? ` ${text}` : ""}`;
+    }
     if (role === "assistant" && r.author.startsWith("user:")) text = `(respondió una persona del equipo) ${text}`;
     if (!text) continue;
     const last = out.at(-1);

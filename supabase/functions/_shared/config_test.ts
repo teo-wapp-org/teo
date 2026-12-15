@@ -27,6 +27,8 @@ Deno.test("config: defaults sin DB ni env", () => {
   assertEquals(c.ai.maxToolIterations, 6);
   assertEquals(c.ai.timeoutMs, 45_000);
   assertEquals(c.ai.debounceSeconds, 4);
+  assertEquals(c.ai.routingEnabled, false);
+  assertEquals(c.ai.voiceTranscriptionEnabled, true);
   assertEquals(c.meta.graphVersion, "v24.0");
   assertEquals(c.meta.appId, null);
   assertEquals(c.signup.trialDays, 14);
@@ -59,7 +61,7 @@ Deno.test("config: precedencia DB > env > default", () => {
 });
 
 Deno.test("config: valores inválidos caen al respaldo y se acotan", () => {
-  const c = buildConfig({ ai: { provider: "gemini", effort: "max", max_tool_iterations: 500, timeout_ms: "abc" } }, env({}));
+  const c = buildConfig({ ai: { provider: "desconocido", effort: "max", max_tool_iterations: 500, timeout_ms: "abc" } }, env({}));
   assertEquals(c.ai.provider, "fake");
   assertEquals(c.ai.effort, "low");
   assertEquals(c.ai.maxToolIterations, 20);

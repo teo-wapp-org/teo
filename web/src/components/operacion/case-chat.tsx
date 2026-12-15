@@ -384,7 +384,14 @@ export function Bubble({ m, authorLabel }: { m: ChatMessage; authorLabel: string
       >
         {mine && <p className="mb-0.5 text-[11px] font-semibold opacity-80">{authorLabel}</p>}
         <Media m={m} />
-        {m.body && <p className="break-words whitespace-pre-wrap">{m.body}</p>}
+        {m.body && (
+          <div className={m.type === "audio" && m.media_path ? "mt-1.5 border-t border-current/15 pt-1.5" : undefined}>
+            {m.type === "audio" && m.media_path && (
+              <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-70">Nota de voz transcrita</p>
+            )}
+            <p className="break-words whitespace-pre-wrap">{m.body}</p>
+          </div>
+        )}
         <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] opacity-75">
           <span suppressHydrationWarning>{formatTime(m.created_at)}</span>
           <Ticks m={m} />
