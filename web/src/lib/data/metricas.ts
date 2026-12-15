@@ -2,17 +2,21 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { startOfTodayIso } from "@/lib/format";
 import {
+  aggregateSearchInsights,
   aggregateTopProducts,
   buildMetricsCsv,
+  computeCustomerCohorts,
   computeKpis,
   computeSalesFunnel,
   dailySeries,
   hourlyHistogram,
+  type CohortOrder,
   type MetricCase,
   type MetricEvent,
   type MetricPayment,
   type MetricSuggestion,
   type Range,
+  type ToolLogEntry,
 } from "@/lib/metricas";
 
 /** Consumo de Teo del periodo actual y cupo del plan. */
@@ -46,7 +50,7 @@ export async function getResumen(orgId: string) {
 export async function getMetricas(orgId: string, days: Range) {
   const supabase = await createClient();
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
-  const [orgRes, conv, cases, events, human, payments, sugg, teoMsgs, inboundMsgs, confirmedOrders, usage] = await Promise.all([
+  const [orgRes, conv, cases, events, human, payments, sugg, teoMsgs, inboundMsgs, confirmedOrders, allConfirmedOrders, recentOrderItems, runsRes, usage] = await Promise.all([
     supabase.from("organizations").select("timezone").eq("id", orgId).maybeSingle(),
     supabase.from("conversations").select("id", { count: "exact", head: true }).eq("org_id", orgId).gte("last_message_at", since),
     supabase.from("cases").select("id, type, status, opened_at, closed_at").eq("org_id", orgId).gte("opened_at", since).limit(10000),
@@ -72,6 +76,26 @@ export async function getMetricas(orgId: string, days: Range) {
       .select("id, items:order_items(name, quantity, unit_price)")
       .eq("org_id", orgId)
       .in("status", ["confirmado", "pagado"])
+      .gte("created_at", since)
+      .limit(5000),
+    supabase
+      .from("orders")
+      .select("contact_id, total, created_at")
+      .eq("org_id", orgId)
+      .in("status", ["confirmado", "pagado"])
+      .order("created_at", { ascending: true })
+      .limit(10000),
+    supabase
+      .from("orders")
+      .select("items:order_items(name)")
+      .eq("org_id", orgId)
+      .gte("created_at", since)
+      .limit(3000),
+    supabase
+      .from("agent_runs")
+      .select("tools")
+      .eq("org_id", orgId)
+      .eq("kind", "reply")
       .gte("created_at", since)
       .limit(5000),
     getTeoUsage(orgId),
@@ -117,6 +141,20 @@ export async function getMetricas(orgId: string, days: Range) {
   const ticketPromedio =
     kpis.pagosConfirmados > 0 ? Math.round((kpis.ventasConfirmadas / kpis.pagosConfirmados) * 100) / 100 : null;
 
+  const cohortOrders: CohortOrder[] = (allConfirmedOrders.data ?? []).map((o) => ({
+    contact_id: o.contact_id as string,
+    total: Number(o.total) || 0,
+    created_at: o.created_at as string,
+  }));
+  const retencion = computeCustomerCohorts(cohortOrders, timeZone, 6);
+
+  const runsTools = (runsRes.data ?? []).map((r) => (Array.isArray(r.tools) ? (r.tools as ToolLogEntry[]) : []));
+  const quotedNames = (recentOrderItems.data ?? []).flatMap((o) => {
+    const items = (o.items as unknown as Array<{ name: string }> | null) ?? [];
+    return items.map((i) => i.name);
+  });
+  const { mostConsulted: masConsultados, notFound: noEncontrados } = aggregateSearchInsights(runsTools, quotedNames, 8);
+
   return {
     timezone: timeZone,
     kpis,
@@ -128,6 +166,9 @@ export async function getMetricas(orgId: string, days: Range) {
     horaPico,
     topProductos,
     ticketPromedio,
+    retencion,
+    masConsultados,
+    noEncontrados,
   };
 }
 

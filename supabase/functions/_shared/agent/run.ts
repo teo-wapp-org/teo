@@ -148,7 +148,7 @@ export async function runAgentTurn(
   let stopReason = "";
   let finalText = "";
   let error: string | null = null;
-  const toolLog: { name: string; ok: boolean; error?: string }[] = [];
+  const toolLog: { name: string; ok: boolean; error?: string; query?: string; found?: number; product?: string }[] = [];
 
   try {
     let llmFailures = 0;
@@ -185,7 +185,17 @@ export async function runAgentTurn(
       const results: LlmToolResultBlock[] = [];
       for (const call of calls) {
         const out = await executeTool(toolCtx, call.name, call.input);
-        toolLog.push({ name: call.name, ok: out.ok, ...(out.ok ? {} : { error: out.detail ?? out.error }) });
+        const meta: { query?: string; found?: number; product?: string } = {};
+        if (out.ok && call.name === "buscar_productos") {
+          const q = (call.input as { query?: unknown } | null)?.query;
+          if (typeof q === "string" && q.trim()) meta.query = q.trim().slice(0, 80);
+          const prods = (out.result as { productos?: unknown[] } | null)?.productos;
+          if (Array.isArray(prods)) meta.found = prods.length;
+        } else if (out.ok && call.name === "ver_producto") {
+          const nombre = (out.result as { nombre?: unknown } | null)?.nombre;
+          if (typeof nombre === "string" && nombre.trim()) meta.product = nombre.trim().slice(0, 100);
+        }
+        toolLog.push({ name: call.name, ok: out.ok, ...meta, ...(out.ok ? {} : { error: out.detail ?? out.error }) });
         if (out.ok) knownSources.push(JSON.stringify(out.result));
         results.push({
           type: "tool_result",
