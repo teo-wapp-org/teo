@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   description: "Teo es el asistente inteligente que atiende el WhatsApp de tu negocio 24/7, arma pedidos, organiza a tus clientes por estado y te ayuda a vender más.",
   keywords: [
     "asistente WhatsApp IA",
-    "ventas por WhatsApp Ecuador",
+    "ventas por WhatsApp Venezuela",
     "bot WhatsApp comercios",
     "CRM WhatsApp Kanban",
     "automatizar pedidos WhatsApp",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "es_EC",
+    locale: "es_VE",
     url: "/",
     siteName: "Teo",
     title: "Teo · Convierte tus conversaciones en ventas",

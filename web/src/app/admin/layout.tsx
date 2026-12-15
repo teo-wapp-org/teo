@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Activity, BarChart3, Building2, CreditCard, Receipt, ScrollText, Settings, UsersRound } from "lucide-react";
+import { SkipLink } from "@/components/a11y/skip-link";
 import { MobileShell, type ShellItem } from "@/components/app/mobile-shell";
 import { OrgSwitcher } from "@/components/app/org-switcher";
 import { SidebarLink } from "@/components/app/sidebar-link";
@@ -35,6 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="flex min-h-full flex-1">
+      <SkipLink />
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-sidebar p-4 text-sidebar-foreground md:flex">
         <Link href="/admin" className="flex items-center gap-2 px-2 pt-1">
           <Image src="/brand/logo-oscuro.svg" alt="Teo" width={640} height={240} className="h-8 w-auto" />
@@ -50,7 +52,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileShell homeHref="/admin" title={role === "superadmin" ? "Superadmin" : "Soporte"} badgeLabel="Admin" items={items} top={switcher} footer={footer} />
-        <main className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 md:pb-6 lg:p-8">{children}</main>
+        <main id="contenido-principal" tabIndex={-1} className="min-w-0 flex-1 p-4 pb-28 outline-none sm:p-6 sm:pb-28 md:pb-6 lg:p-8">
+          {children}
+        </main>
       </div>
     </div>
   );
