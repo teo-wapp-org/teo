@@ -1,7 +1,19 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { startOfTodayIso } from "@/lib/format";
-import { computeKpis, dailySeries, type MetricCase, type MetricEvent, type MetricPayment, type MetricSuggestion, type Range } from "@/lib/metricas";
+import {
+  aggregateTopProducts,
+  buildMetricsCsv,
+  computeKpis,
+  computeSalesFunnel,
+  dailySeries,
+  hourlyHistogram,
+  type MetricCase,
+  type MetricEvent,
+  type MetricPayment,
+  type MetricSuggestion,
+  type Range,
+} from "@/lib/metricas";
 
 /** Consumo de Teo del periodo actual y cupo del plan. */
 export async function getTeoUsage(orgId: string) {
@@ -34,10 +46,17 @@ export async function getResumen(orgId: string) {
 export async function getMetricas(orgId: string, days: Range) {
   const supabase = await createClient();
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
-  const [conv, cases, events, human, payments, sugg, teoMsgs, usage] = await Promise.all([
+  const [orgRes, conv, cases, events, human, payments, sugg, teoMsgs, inboundMsgs, confirmedOrders, usage] = await Promise.all([
+    supabase.from("organizations").select("timezone").eq("id", orgId).maybeSingle(),
     supabase.from("conversations").select("id", { count: "exact", head: true }).eq("org_id", orgId).gte("last_message_at", since),
     supabase.from("cases").select("id, type, status, opened_at, closed_at").eq("org_id", orgId).gte("opened_at", since).limit(10000),
-    supabase.from("case_events").select("case_id, to_status").eq("org_id", orgId).gte("created_at", since).in("to_status", ["esperando_pago", "pago_por_confirmar", "confirmado", "cerrado_ganado"]).limit(20000),
+    supabase
+      .from("case_events")
+      .select("case_id, to_status")
+      .eq("org_id", orgId)
+      .gte("created_at", since)
+      .in("to_status", ["cotizacion", "esperando_pago", "pago_por_confirmar", "confirmado", "cerrado_ganado"])
+      .limit(20000),
     supabase.from("messages").select("case_id").eq("org_id", orgId).like("author", "user:%").gte("created_at", since).not("case_id", "is", null).limit(20000),
     supabase
       .from("payments")
@@ -47,10 +66,19 @@ export async function getMetricas(orgId: string, days: Range) {
       .limit(10000),
     supabase.from("ai_suggestions").select("state").eq("org_id", orgId).gte("created_at", since).limit(20000),
     supabase.from("messages").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("author", "teo").gte("created_at", since),
+    supabase.from("messages").select("created_at").eq("org_id", orgId).eq("direction", "in").gte("created_at", since).limit(20000),
+    supabase
+      .from("orders")
+      .select("id, items:order_items(name, quantity, unit_price)")
+      .eq("org_id", orgId)
+      .in("status", ["confirmado", "pagado"])
+      .gte("created_at", since)
+      .limit(5000),
     getTeoUsage(orgId),
   ]);
 
   const caseRows = (cases.data ?? []) as MetricCase[];
+  const eventRows = (events.data ?? []) as MetricEvent[];
   const paymentRows: MetricPayment[] = (payments.data ?? []).map((p) => ({
     order_id: p.order_id as string,
     status: p.status as MetricPayment["status"],
@@ -62,7 +90,7 @@ export async function getMetricas(orgId: string, days: Range) {
   const kpis = computeKpis({
     conversaciones: conv.count ?? 0,
     cases: caseRows,
-    events: (events.data ?? []) as MetricEvent[],
+    events: eventRows,
     humanCaseIds: new Set((human.data ?? []).map((m) => m.case_id as string)),
     payments: paymentRows,
     suggestions: (sugg.data ?? []) as MetricSuggestion[],
@@ -75,10 +103,32 @@ export async function getMetricas(orgId: string, days: Range) {
     .filter((p) => p.status === "confirmado" && p.reviewed_at && !seen.has(p.order_id) && seen.add(p.order_id))
     .map((p) => ({ at: p.reviewed_at!, value: p.total ?? 0 }));
 
+  const timeZone = orgRes.data?.timezone || "America/Caracas";
+  const funnel = computeSalesFunnel(caseRows, eventRows);
+  const { buckets: porHora, peakHour: horaPico } = hourlyHistogram(
+    (inboundMsgs.data ?? []).map((m) => m.created_at as string),
+    timeZone,
+  );
+  const flatItems = (confirmedOrders.data ?? []).flatMap((o) => {
+    const items = (o.items as unknown as Array<{ name: string; quantity: number; unit_price: number }> | null) ?? [];
+    return items;
+  });
+  const topProductos = aggregateTopProducts(flatItems, 8);
+  const ticketPromedio =
+    kpis.pagosConfirmados > 0 ? Math.round((kpis.ventasConfirmadas / kpis.pagosConfirmados) * 100) / 100 : null;
+
   return {
+    timezone: timeZone,
     kpis,
     teoMensajesRango: teoMsgs.count ?? 0,
     casosPorDia: dailySeries(days, caseRows.map((c) => ({ at: c.opened_at }))),
     ventasPorDia: dailySeries(days, ventas),
+    funnel,
+    porHora,
+    horaPico,
+    topProductos,
+    ticketPromedio,
   };
 }
+
+export { buildMetricsCsv };

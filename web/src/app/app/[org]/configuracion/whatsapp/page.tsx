@@ -7,13 +7,33 @@ import { ManualConnectForm } from "@/components/whatsapp/manual-connect-form";
 import { requireOrg } from "@/lib/auth";
 import { getPublicConfig } from "@/lib/data/platform-config";
 import { createClient } from "@/lib/supabase/server";
-import { QUALITY_LABEL, STATUS_LABEL, type WaAccountStatus } from "@/lib/whatsapp/constants";
+import {
+  QUALITY_LABEL,
+  QUALITY_STYLE,
+  STATUS_LABEL,
+  formatMessagingLimitTier,
+  type WaAccountStatus,
+} from "@/lib/whatsapp/constants";
 
 const STATUS_STYLE: Record<WaAccountStatus, string> = {
   conectado: "bg-success/15 text-foreground",
   pendiente: "bg-warning/25 text-foreground",
   desconectado: "bg-muted text-muted-foreground",
   error: "bg-destructive/10 text-destructive-foreground",
+};
+
+const COEX_LABEL: Record<string, string> = {
+  activo: "Activa (app + Teo)",
+  en_riesgo: "En riesgo (abre tu app de WhatsApp Business)",
+  desconectado: "Desconectada",
+  inactivo: "Solo Cloud API",
+};
+
+const SYNC_LABEL: Record<string, string> = {
+  pendiente: "Pendiente",
+  en_progreso: "Sincronizando…",
+  completado: "Completada",
+  no_autorizado: "No solicitada",
 };
 
 /** Inicio de la ventana de 24 h de Meta (por request). */
@@ -23,7 +43,7 @@ function windowStart(now = new Date()) {
 
 function formatDate(iso: string | null) {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guayaquil" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("es-VE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Caracas" }).format(new Date(iso));
 }
 
 export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[org]/configuracion/whatsapp">) {
@@ -36,7 +56,7 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
   const [{ data: account }, { count: openWindows }, config] = await Promise.all([
     supabase
       .from("whatsapp_accounts")
-      .select("phone_number_id, waba_id, display_phone_number, verified_name, status, quality_rating, connected_at, updated_at")
+      .select("phone_number_id, waba_id, display_phone_number, verified_name, status, quality_rating, messaging_limit_tier, connected_at, updated_at, coexistence_enabled, coexistence_status, history_sync_status")
       .eq("org_id", org.id)
       .order("updated_at", { ascending: false })
       .limit(1)
@@ -88,7 +108,15 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
             </div>
             <div>
               <dt className="text-muted-foreground">Calidad del número</dt>
-              <dd className="font-medium">{account.quality_rating ? (QUALITY_LABEL[account.quality_rating] ?? account.quality_rating) : "Sin datos"}</dd>
+              <dd className="mt-0.5 flex items-center gap-2 font-medium">
+                <Badge className={QUALITY_STYLE[account.quality_rating ?? "UNKNOWN"] ?? QUALITY_STYLE.UNKNOWN}>
+                  {account.quality_rating ? (QUALITY_LABEL[account.quality_rating] ?? account.quality_rating) : "Sin datos"}
+                </Badge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Límite de mensajería (Meta)</dt>
+              <dd className="font-medium">{formatMessagingLimitTier(account.messaging_limit_tier)}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Conectado desde</dt>
@@ -100,9 +128,47 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
                 {openWindows ?? 0} {openWindows === 1 ? "conversación abierta" : "conversaciones abiertas"}
               </dd>
             </div>
+            <div>
+              <dt className="text-muted-foreground">Coexistencia con la app</dt>
+              <dd className="font-medium">
+                {COEX_LABEL[account.coexistence_status ?? "inactivo"] ?? (account.coexistence_enabled ? "Activa" : "Solo Cloud API")}
+              </dd>
+            </div>
+            {account.coexistence_enabled && (
+              <div>
+                <dt className="text-muted-foreground">Historial y contactos</dt>
+                <dd className="font-medium">{SYNC_LABEL[account.history_sync_status ?? "pendiente"] ?? account.history_sync_status}</dd>
+              </div>
+            )}
           </dl>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">Aún no hay un número conectado. Mientras tanto, Teo no responde por WhatsApp.</p>
+        )}
+        {account?.quality_rating === "YELLOW" && (
+          <p role="alert" className="mt-4 rounded-lg bg-warning/20 px-3 py-2 text-sm text-warning-foreground">
+            La calidad de tu número bajó a <strong>Media</strong>. Revisa los chats recientes para evitar bloqueos o reportes y
+            mantener tu límite de envíos.{" "}
+            <Link href="/ayuda/cuidar-calidad-numero-whatsapp" className="underline">Ver guía de buenas prácticas</Link>
+          </p>
+        )}
+        {account?.quality_rating === "RED" && (
+          <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">
+            La calidad de tu número está en <strong>Baja (roja)</strong>: Meta puede limitar temporalmente los envíos iniciados
+            por tu negocio. Pausa cualquier campaña saliente, responde solo a clientes que escriban y revisa tu catálogo.{" "}
+            <Link href="/ayuda/cuidar-calidad-numero-whatsapp" className="underline">Qué hacer ahora</Link>
+          </p>
+        )}
+        {account?.coexistence_status === "en_riesgo" && (
+          <p role="alert" className="mt-4 rounded-lg bg-warning/20 px-3 py-2 text-sm text-warning-foreground">
+            La coexistencia está en riesgo de desconectarse. Abre la app de WhatsApp Business en tu celular para mantenerla activa.{" "}
+            <Link href="/ayuda/coexistencia-whatsapp-business" className="underline">Ver guía</Link>
+          </p>
+        )}
+        {account?.coexistence_status === "desconectado" && (
+          <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">
+            La coexistencia con tu app fue desconectada. Vuelve a conectar con Facebook para reactivarla.{" "}
+            <Link href="/ayuda/coexistencia-whatsapp-business" className="underline">Ver qué hacer</Link>
+          </p>
         )}
         {status === "pendiente" && (
           <p className="mt-4 rounded-lg bg-warning/20 px-3 py-2 text-sm">
@@ -111,7 +177,10 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
         )}
         <p className="mt-4 text-xs text-muted-foreground">
           Por reglas de Meta, Teo solo puede escribir libremente hasta 24 horas después del último mensaje de cada cliente. Pasado ese
-          plazo, la conversación necesita una plantilla aprobada.
+          plazo, la conversación necesita una plantilla aprobada.{" "}
+          <Link href="/ayuda/cuidar-calidad-numero-whatsapp" className="underline hover:text-foreground">
+            Cómo cuidar la calidad y subir tu límite
+          </Link>
         </p>
         {canManage && active && (
           <div className="mt-4 border-t border-border pt-4">

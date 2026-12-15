@@ -7,11 +7,11 @@ export type Hours = Partial<Record<Day, { open: string; close: string }[]>>;
 const DAY_LABEL: Record<Day, string> = { lun: "Lun", mar: "Mar", mie: "Mié", jue: "Jue", vie: "Vie", sab: "Sáb", dom: "Dom" };
 
 /** Día de la semana y minutos desde medianoche en la zona horaria dada. */
-export function localParts(now: Date, timeZone = "America/Guayaquil"): { day: Day; minutes: number; label: string } {
+export function localParts(now: Date, timeZone = "America/Caracas"): { day: Day; minutes: number; label: string } {
   const f = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const parts = Object.fromEntries(f.formatToParts(now).map((p) => [p.type, p.value]));
   const idx = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
-  const label = new Intl.DateTimeFormat("es-EC", { timeZone, dateStyle: "full", timeStyle: "short" }).format(now);
+  const label = new Intl.DateTimeFormat("es-VE", { timeZone, dateStyle: "full", timeStyle: "short" }).format(now);
   return { day: DAYS[idx], minutes: Number(parts.hour) * 60 + Number(parts.minute), label };
 }
 

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Layers, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Layers, Shield, ShoppingBag } from "lucide-react";
 import { z } from "zod";
 import { StatusDot } from "@/components/operacion/bits";
 import { ContactForm, Panel, TagList } from "@/components/operacion/case-side";
+import { ContactPrivacyPanel } from "@/components/operacion/contact-privacy-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { requireOrg } from "@/lib/auth";
 import { contactDisplayName, formatPhone, STATUS_LABEL, TYPE_LABEL, type CaseStatus, type CaseType } from "@/lib/casos";
@@ -19,7 +20,7 @@ const ORDER_STATUS: Record<string, string> = { borrador: "Borrador", confirmado:
 
 export default async function ClientePage({ params }: PageProps<"/app/[org]/clientes/[id]">) {
   const { org: slug, id } = await params;
-  const { org, impersonating } = await requireOrg(slug);
+  const { org, role, impersonating } = await requireOrg(slug);
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
   const { data: c } = await supabase
@@ -115,9 +116,19 @@ export default async function ClientePage({ params }: PageProps<"/app/[org]/clie
             )}
           </Panel>
         </div>
-        <Panel title="Datos del cliente">
-          <ContactForm slug={org.slug} contact={contact} readOnly={impersonating} />
-        </Panel>
+        <div className="space-y-4">
+          <Panel title="Datos del cliente">
+            <ContactForm slug={org.slug} contact={contact} readOnly={impersonating} />
+          </Panel>
+          <Panel title="Privacidad y datos (LOPDP)" icon={<Shield className="size-4" aria-hidden />}>
+            <ContactPrivacyPanel
+              slug={org.slug}
+              contactId={contact.id}
+              contactName={contactDisplayName(contact)}
+              canDelete={!impersonating && (role === "owner" || role === "admin")}
+            />
+          </Panel>
+        </div>
       </div>
     </div>
   );

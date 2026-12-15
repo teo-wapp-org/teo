@@ -9,7 +9,7 @@
 // Nunca se registran los valores de los secretos.
 
 export type Effort = "low" | "medium" | "high";
-export type LlmProviderName = "anthropic" | "openai" | "fake";
+export type LlmProviderName = "anthropic" | "openai" | "gemini" | "fake";
 
 export type AiSettings = {
   /** Interruptor global: si es false, Teo no responde en ningún comercio (solo sugiere). */
@@ -21,6 +21,10 @@ export type AiSettings = {
   maxToolIterations: number;
   timeoutMs: number;
   debounceSeconds: number;
+  /** Enrutamiento automático: modelo económico por defecto y potente cuando hace falta (#23). */
+  routingEnabled: boolean;
+  /** Transcripción automática de notas de voz de WhatsApp (#24, D-07). */
+  voiceTranscriptionEnabled: boolean;
 };
 
 export type MetaSettings = {
@@ -53,6 +57,7 @@ export type PlatformConfig = {
 export const SECRET_NAMES = [
   "anthropic_api_key",
   "openai_api_key",
+  "gemini_api_key",
   "google_places_api_key",
   "meta_app_secret",
   "whatsapp_verify_token",
@@ -65,6 +70,7 @@ export type SecretName = (typeof SECRET_NAMES)[number];
 export const SECRET_ENV: Record<SecretName, string[]> = {
   anthropic_api_key: ["ANTHROPIC_API_KEY"],
   openai_api_key: ["OPENAI_API_KEY"],
+  gemini_api_key: ["GEMINI_API_KEY"],
   google_places_api_key: ["GOOGLE_PLACES_API_KEY"],
   meta_app_secret: ["WHATSAPP_APP_SECRET", "META_APP_SECRET"],
   whatsapp_verify_token: ["WHATSAPP_VERIFY_TOKEN"],
@@ -130,13 +136,15 @@ export function buildConfig(raw: Raw, env: EnvReader): PlatformConfig {
     ai: {
       enabled: bool(ai.enabled, env.get("TEO_AI_ENABLED"), true),
       // Sin DB: anthropic si hay ANTHROPIC_API_KEY (comportamiento histórico), si no fake.
-      provider: oneOf(["anthropic", "openai", "fake"], ai.provider, env.get("TEO_LLM_PROVIDER"), env.get("ANTHROPIC_API_KEY") ? "anthropic" : "fake"),
+      provider: oneOf(["anthropic", "openai", "gemini", "fake"], ai.provider, env.get("TEO_LLM_PROVIDER"), env.get("ANTHROPIC_API_KEY") ? "anthropic" : "fake"),
       agentModel: str(ai.agent_model, env.get("TEO_AGENT_MODEL"), "claude-opus-5-5"),
       cheapModel: str(ai.cheap_model, env.get("TEO_CHEAP_MODEL"), "claude-haiku-5-5"),
       effort: oneOf(["low", "medium", "high"], ai.effort, env.get("TEO_LLM_EFFORT"), "low"),
       maxToolIterations: int(ai.max_tool_iterations, env.get("TEO_MAX_TOOL_ITERATIONS"), 6, 1, 20),
       timeoutMs: int(ai.timeout_ms, env.get("TEO_AGENT_TIMEOUT_MS"), 45_000, 5_000, 140_000),
       debounceSeconds: int(ai.debounce_seconds, env.get("TEO_DEBOUNCE_SECONDS"), 4, 0, 60),
+      routingEnabled: bool(ai.routing_enabled, env.get("TEO_AI_ROUTING_ENABLED"), false),
+      voiceTranscriptionEnabled: bool(ai.voice_transcription_enabled, env.get("TEO_VOICE_TRANSCRIPTION_ENABLED"), true),
     },
     meta: {
       appId: str(meta.app_id, env.get("META_APP_ID"), null),

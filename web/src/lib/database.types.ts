@@ -136,6 +136,7 @@ export type Database = {
       }
       agent_settings: {
         Row: {
+          app_echo_resume_hours: number | null
           business_hours: Json
           display_name: string
           enabled: boolean
@@ -150,6 +151,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          app_echo_resume_hours?: number | null
           business_hours?: Json
           display_name?: string
           enabled?: boolean
@@ -164,6 +166,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          app_echo_resume_hours?: number | null
           business_hours?: Json
           display_name?: string
           enabled?: boolean
@@ -235,9 +238,86 @@ export type Database = {
           },
         ]
       }
+      billing_payments: {
+        Row: {
+          amount_usd: number
+          created_at: string
+          details: Json
+          extra_messages: number
+          id: string
+          invoice_number: string | null
+          kind: string
+          org_id: string
+          plan_id: string | null
+          provider: string
+          reference: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_usd: number
+          created_at?: string
+          details?: Json
+          extra_messages?: number
+          id?: string
+          invoice_number?: string | null
+          kind: string
+          org_id: string
+          plan_id?: string | null
+          provider: string
+          reference: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_usd?: number
+          created_at?: string
+          details?: Json
+          extra_messages?: number
+          id?: string
+          invoice_number?: string | null
+          kind?: string
+          org_id?: string
+          plan_id?: string | null
+          provider?: string
+          reference?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_payments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_profiles: {
         Row: {
+          custom_exchange_rate: number | null
           description: string | null
+          exchange_rate_mode: string
           faqs: Json
           google_place_id: string | null
           instagram: string | null
@@ -251,7 +331,9 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          custom_exchange_rate?: number | null
           description?: string | null
+          exchange_rate_mode?: string
           faqs?: Json
           google_place_id?: string | null
           instagram?: string | null
@@ -265,7 +347,9 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          custom_exchange_rate?: number | null
           description?: string | null
+          exchange_rate_mode?: string
           faqs?: Json
           google_place_id?: string | null
           instagram?: string | null
@@ -689,6 +773,7 @@ export type Database = {
           created_at: string
           currency: string
           delivery: Json
+          exchange_rate: number | null
           id: string
           notes: string | null
           org_id: string
@@ -697,6 +782,7 @@ export type Database = {
           store_id: string | null
           subtotal: number
           total: number
+          total_bs: number | null
           updated_at: string
         }
         Insert: {
@@ -810,38 +896,59 @@ export type Database = {
       }
       organizations: {
         Row: {
+          billing_address: string | null
+          billing_email: string | null
+          billing_legal_name: string | null
+          billing_tax_id: string | null
           created_at: string
           created_by: string | null
           currency: string
           id: string
           name: string
+          ofac_private_attestation: boolean
           rubro: string | null
           slug: string
           status: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at: string | null
+          terms_version: string | null
           timezone: string
           updated_at: string
         }
         Insert: {
+          billing_address?: string | null
+          billing_email?: string | null
+          billing_legal_name?: string | null
+          billing_tax_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
           id?: string
           name: string
+          ofac_private_attestation?: boolean
           rubro?: string | null
           slug: string
           status?: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           timezone?: string
           updated_at?: string
         }
         Update: {
+          billing_address?: string | null
+          billing_email?: string | null
+          billing_legal_name?: string | null
+          billing_tax_id?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
           id?: string
           name?: string
+          ofac_private_attestation?: boolean
           rubro?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -894,14 +1001,17 @@ export type Database = {
       payments: {
         Row: {
           ai_extraction: Json | null
+          amount_bs: number | null
           created_at: string
           declared_amount: number | null
+          exchange_rate: number | null
           id: string
           order_id: string
           org_id: string
           payment_method_id: string | null
           receipt_message_id: string | null
           receipt_path: string | null
+          reference: string | null
           rejection_reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1414,10 +1524,15 @@ export type Database = {
       }
       whatsapp_accounts: {
         Row: {
+          coexistence_enabled: boolean
+          coexistence_last_sync_at: string | null
+          coexistence_status: string
           connected_at: string | null
           created_at: string
           display_phone_number: string | null
+          history_sync_status: string
           id: string
+          messaging_limit_tier: string | null
           org_id: string
           phone_number_id: string | null
           quality_rating: string | null
@@ -1519,6 +1634,14 @@ export type Database = {
         Args: { p_key: string; p_value: Json }
         Returns: Json
       }
+      admin_review_billing_payment: {
+        Args: {
+          p_decision: string
+          p_payment_id: string
+          p_reason?: string
+        }
+        Returns: Json
+      }
       admin_update_subscription: {
         Args: {
           p_org: string
@@ -1592,7 +1715,9 @@ export type Database = {
       }
       connect_whatsapp_account: {
         Args: {
+          p_coexistence?: boolean
           p_display_phone?: string
+          p_messaging_limit_tier?: string
           p_org: string
           p_phone_number_id: string
           p_quality_rating?: string
@@ -1604,16 +1729,28 @@ export type Database = {
         Returns: string
       }
       create_organization: {
-        Args: { p_name: string; p_rubro?: string }
+        Args: {
+          p_name: string
+          p_ofac_private?: boolean
+          p_rubro?: string
+          p_terms_version?: string
+        }
         Returns: {
+          billing_address: string | null
+          billing_email: string | null
+          billing_legal_name: string | null
+          billing_tax_id: string | null
           created_at: string
           created_by: string | null
           currency: string
           id: string
           name: string
+          ofac_private_attestation: boolean
           rubro: string | null
           slug: string
           status: Database["public"]["Enums"]["org_status"]
+          terms_accepted_at: string | null
+          terms_version: string | null
           timezone: string
           updated_at: string
         }
@@ -1856,7 +1993,14 @@ export type Database = {
       order_status: "borrador" | "confirmado" | "pagado" | "cancelado"
       org_role: "owner" | "admin" | "operador"
       org_status: "onboarding" | "activo" | "suspendido"
-      payment_method_type: "transferencia" | "efectivo" | "link" | "otro"
+      payment_method_type:
+        | "transferencia"
+        | "pago_movil"
+        | "zelle"
+        | "cripto"
+        | "efectivo"
+        | "link"
+        | "otro"
       payment_status: "pendiente" | "confirmado" | "rechazado"
       platform_role: "superadmin" | "soporte"
       subscription_status: "trial" | "active" | "past_due" | "canceled"

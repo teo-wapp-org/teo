@@ -8,6 +8,7 @@ import type { LlmTool } from "../llm/types.ts";
 import { escalateCase, getCase, moveCase } from "./cases.ts";
 import { loadOpenOrder, type OrderState } from "./context.ts";
 import { isOpenNow, formatHours, type Hours } from "./hours.ts";
+import { analyzeAndStoreReceipt } from "./receipt.ts";
 import { keywords, normalize } from "./text.ts";
 import type { ToolContext } from "./types.ts";
 
@@ -65,7 +66,7 @@ const buscar_productos: ToolDef<typeof buscarSchema> = {
     const base = () => {
       let q = ctx.db.from("products")
         .select("id, name, description, price, stock, category_id, variants:product_variants(id, name, price, stock, active)")
-        .eq("org_id", ctx.orgId).eq("active", true).limit(8);
+        .eq("org_id", ctx.orgId).eq("active", true).limit(6);
       if (input.precio_max != null) q = q.lte("price", input.precio_max);
       return q;
     };
@@ -92,11 +93,11 @@ const buscar_productos: ToolDef<typeof buscarSchema> = {
       productos: rows.map((p) => ({
         id: p.id,
         nombre: p.name,
-        descripcion: p.description ? String(p.description).slice(0, 160) : null,
+        ...(p.description ? { descripcion: String(p.description).slice(0, 120) } : {}),
         precio: Number(p.price),
         disponible: p.stock === null || p.stock > 0,
-        stock: p.stock,
-        variantes: ((p.variants ?? []) as VariantRow[]).filter((v) => v.active).map((v) => ({
+        ...(p.stock !== null ? { stock: p.stock } : {}),
+        variantes: ((p.variants ?? []) as VariantRow[]).filter((v) => v.active).slice(0, 8).map((v) => ({
           id: v.id, nombre: v.name, precio: Number(v.price ?? p.price), disponible: v.stock === null || v.stock > 0,
         })),
       })),
@@ -341,7 +342,65 @@ const actualizar_pedido: ToolDef<typeof pedidoSchema> = {
 
     if (["nuevo", "en_conversacion", "esperando_pago"].includes(c.status)) await moveCase(ctx.db, c, "cotizacion", "pedido armado por Teo");
     const fresh = (await loadOpenOrder(ctx.db, ctx.orgId, ctx.caseId))!;
-    return { pedido: orderView(fresh) };
+    const rate = await resolveOrgExchangeRate(ctx.db, ctx.orgId);
+    let totalBs: number | null = null;
+    if (rate) {
+      totalBs = Math.round(fresh.total * rate.rate * 100) / 100;
+      await ctx.db.from("orders").update({ exchange_rate: rate.rate, total_bs: totalBs }).eq("org_id", ctx.orgId).eq("id", fresh.id);
+    }
+    return {
+      pedido: orderView(fresh),
+      ...(rate && totalBs != null ? { tasa_cambio: rate.rate, fuente_tasa: rate.source, total_bs: totalBs } : {}),
+    };
+  },
+};
+
+async function resolveOrgExchangeRate(
+  db: ToolContext["db"],
+  orgId: string,
+): Promise<{ rate: number; source: "bcv" | "manual" | "custom" } | null> {
+  const [{ data: bp }, { data: ps }] = await Promise.all([
+    db.from("business_profiles").select("exchange_rate_mode, custom_exchange_rate").eq("org_id", orgId).maybeSingle(),
+    db.from("platform_settings").select("value").eq("key", "exchange_rate").maybeSingle(),
+  ]);
+  const mode = (bp?.exchange_rate_mode as string | undefined) ?? "bcv";
+  if (mode === "usd_only") return null;
+  if (mode === "custom" && Number(bp?.custom_exchange_rate) > 0) {
+    return { rate: Number(bp!.custom_exchange_rate), source: "custom" };
+  }
+  const v = (ps?.value ?? {}) as { bcv_rate?: number | null; manual_rate?: number | null; use_manual?: boolean };
+  if (v.use_manual && Number(v.manual_rate) > 0) return { rate: Number(v.manual_rate), source: "manual" };
+  if (Number(v.bcv_rate) > 0) return { rate: Number(v.bcv_rate), source: "bcv" };
+  if (Number(v.manual_rate) > 0) return { rate: Number(v.manual_rate), source: "manual" };
+  return null;
+}
+
+const PAYMENT_HINTS: Record<string, string> = {
+  pago_movil: "Pide al cliente captura del Pago Móvil o el número de referencia y banco emisor.",
+  transferencia: "Pide al cliente el comprobante o número de referencia de la transferencia.",
+  zelle: "Pide al cliente captura del Zelle, nombre/correo del titular emisor y referencia.",
+  cripto: "Pide al cliente captura o ID de orden de Binance Pay / hash de transacción.",
+  efectivo: "Confirma si paga con monto exacto o si necesita vuelto.",
+  link: "Envía el enlace de pago y pide aviso al completarlo.",
+};
+
+// ── cotizar_en_bolivares (#115) ─────────────────────────────────
+const cotizarBsSchema = z.object({ monto_usd: z.number().positive().max(1_000_000) }).strict();
+const cotizar_en_bolivares: ToolDef<typeof cotizarBsSchema> = {
+  name: "cotizar_en_bolivares",
+  description: "Convierte un monto exacto en dólares (USD) a bolívares (Bs) usando la tasa oficial BCV o la tasa configurada por el comercio. Úsala siempre que el cliente pregunte cuánto es en bolívares.",
+  input_schema: {
+    type: "object",
+    properties: { monto_usd: { type: "number", description: "Monto en dólares (USD) a convertir" } },
+    required: ["monto_usd"],
+    additionalProperties: false,
+  },
+  schema: cotizarBsSchema,
+  async run(ctx, input) {
+    const rate = await resolveOrgExchangeRate(ctx.db, ctx.orgId);
+    if (!rate) return { disponible: false, nota: "Este comercio trabaja solo en USD o no tiene tasa en bolívares configurada." };
+    const monto_bs = Math.round(input.monto_usd * rate.rate * 100) / 100;
+    return { disponible: true, monto_usd: input.monto_usd, tasa: rate.rate, fuente: rate.source, monto_bs };
   },
 };
 
@@ -364,46 +423,108 @@ const confirmar_pedido: ToolDef<typeof vacio> = {
     }
     const c = await getCase(ctx.db, ctx.orgId, ctx.caseId);
     if (c.status !== "esperando_pago") await moveCase(ctx.db, c, "esperando_pago", "pedido confirmado por el cliente");
-    must(await ctx.db.from("orders").update({ status: "confirmado" }).eq("org_id", ctx.orgId).eq("id", order.id).select("id"), "order_confirm");
+    const rate = await resolveOrgExchangeRate(ctx.db, ctx.orgId);
+    const totalBs = rate ? Math.round(order.total * rate.rate * 100) / 100 : null;
+    must(
+      await ctx.db
+        .from("orders")
+        .update({ status: "confirmado", ...(rate ? { exchange_rate: rate.rate, total_bs: totalBs } : {}) })
+        .eq("org_id", ctx.orgId)
+        .eq("id", order.id)
+        .select("id"),
+      "order_confirm",
+    );
     const pms = must(
       await ctx.db.from("payment_methods").select("type, label, details, instructions").eq("org_id", ctx.orgId).eq("active", true).order("sort_order"),
       "payment_methods",
     ) ?? [];
     return {
       pedido: orderView({ ...order, status: "confirmado" }),
-      metodos_pago: pms.map((m) => ({ nombre: m.label, tipo: m.type, datos: m.details, instrucciones: m.instructions })),
+      ...(rate && totalBs != null ? { tasa_cambio: rate.rate, fuente_tasa: rate.source, total_bs: totalBs } : {}),
+      metodos_pago: pms.map((m) => ({
+        nombre: m.label,
+        tipo: m.type,
+        datos: m.details,
+        instrucciones: m.instructions || PAYMENT_HINTS[String(m.type)] || null,
+      })),
       nota: pms.length ? undefined : "El comercio no tiene métodos de pago cargados: di que el equipo enviará los datos de pago.",
     };
   },
 };
 
 // ── registrar_comprobante ───────────────────────────────────────
-const comprobanteSchema = z.object({ mensaje_id: uuid.nullable() }).strict();
+const comprobanteSchema = z.object({
+  mensaje_id: uuid.nullable(),
+  referencia: z.string().trim().min(3).max(80).nullable(),
+}).strict();
 const registrar_comprobante: ToolDef<typeof comprobanteSchema> = {
   name: "registrar_comprobante",
-  description: "Adjunta al pedido la imagen o documento que el cliente envió como comprobante de pago y pasa el caso a 'Pago por confirmar'. Solo cuando el caso está Esperando pago. Usa mensaje_id null para tomar el último adjunto del cliente.",
+  description: "Registra el comprobante (imagen/documento) y/o número de referencia de Pago Móvil, transferencia, Zelle o Binance enviado por el cliente y pasa el caso a 'Pago por confirmar'. Solo cuando el caso está Esperando pago.",
   input_schema: {
     type: "object",
-    properties: { mensaje_id: { ...nullable("string"), description: "id del mensaje con el adjunto, o null" } },
-    required: ["mensaje_id"],
+    properties: {
+      mensaje_id: { ...nullable("string"), description: "id del mensaje con el adjunto, o null para tomar el último adjunto" },
+      referencia: { ...nullable("string"), description: "Número de referencia de Pago Móvil/Zelle/transferencia si el cliente lo escribió, o null" },
+    },
+    required: ["mensaje_id", "referencia"],
     additionalProperties: false,
   },
   schema: comprobanteSchema,
   async run(ctx, input) {
     const c = await getCase(ctx.db, ctx.orgId, ctx.caseId);
     if (c.status !== "esperando_pago") throw new ToolError("Solo se registra un comprobante cuando el pedido está esperando pago.");
-    let q = ctx.db.from("messages").select("id, media_path").eq("org_id", ctx.orgId).eq("conversation_id", ctx.conversationId)
+    let q = ctx.db.from("messages").select("id, body, media_path, media_mime").eq("org_id", ctx.orgId).eq("conversation_id", ctx.conversationId)
       .eq("direction", "in").in("type", ["image", "document"]);
     q = input.mensaje_id ? q.eq("id", input.mensaje_id) : q.order("created_at", { ascending: false }).limit(1);
     const msg = (must(await q, "messages") ?? [])[0];
-    if (!msg) throw new ToolError("No encontré la imagen del comprobante en este chat.");
+    if (!msg && !input.referencia) throw new ToolError("No encontré la imagen del comprobante ni un número de referencia en este chat.");
     const order = await loadOpenOrder(ctx.db, ctx.orgId, ctx.caseId);
     if (!order || order.status !== "confirmado") throw new ToolError("No hay un pedido confirmado para asociar el comprobante.");
-    must(await ctx.db.from("payments").insert({
-      org_id: ctx.orgId, order_id: order.id, receipt_path: msg.media_path, receipt_message_id: msg.id, status: "pendiente",
-    }).select("id"), "payment_insert");
+    const rate = await resolveOrgExchangeRate(ctx.db, ctx.orgId);
+    const amountBs = rate ? Math.round(order.total * rate.rate * 100) / 100 : null;
+    const payment = must(
+      await ctx.db.from("payments").insert({
+        org_id: ctx.orgId,
+        order_id: order.id,
+        receipt_path: msg?.media_path ?? null,
+        receipt_message_id: msg?.id ?? null,
+        reference: input.referencia ?? null,
+        exchange_rate: rate?.rate ?? null,
+        amount_bs: amountBs,
+        status: "pendiente",
+      }).select("id").single(),
+      "payment_insert",
+    );
     await moveCase(ctx.db, c, "pago_por_confirmar", "comprobante recibido");
-    return { registrado: true, nota: "Dile al cliente que lo recibimos y lo estamos verificando. No digas que el pago está confirmado." };
+
+    // Extracción de comprobante con visión (mejor esfuerzo; nunca confirma el pago automáticamente)
+    let extraction = null;
+    if (ctx.llm && ctx.llm.name !== "fake" && payment?.id && msg?.media_path) {
+      try {
+        extraction = await analyzeAndStoreReceipt(
+          { db: ctx.db, llm: ctx.llm },
+          {
+            orgId: ctx.orgId,
+            caseId: ctx.caseId,
+            paymentId: payment.id,
+            mediaPath: msg.media_path,
+            mediaMime: msg.media_mime,
+            caption: msg.body,
+          },
+        );
+        if (extraction?.referencia && !input.referencia) {
+          await ctx.db.from("payments").update({ reference: extraction.referencia }).eq("org_id", ctx.orgId).eq("id", payment.id);
+        }
+      } catch {
+        // El comprobante ya quedó registrado para revisión manual.
+      }
+    }
+    return {
+      registrado: true,
+      referencia: input.referencia ?? extraction?.referencia ?? null,
+      ...(extraction ? { lectura_ia: extraction } : {}),
+      nota: "Dile al cliente que lo recibimos y lo estamos verificando. No digas que el pago está confirmado.",
+    };
   },
 };
 
@@ -471,7 +592,7 @@ const marcar_consulta_resuelta: ToolDef<typeof vacio> = {
 // Orden fijo (determinista) para no invalidar el cache del prompt.
 const ALL = [
   buscar_productos, ver_producto, enviar_fotos_producto, consultar_tiendas, consultar_politicas,
-  actualizar_pedido, confirmar_pedido, registrar_comprobante, actualizar_datos_cliente,
+  cotizar_en_bolivares, actualizar_pedido, confirmar_pedido, registrar_comprobante, actualizar_datos_cliente,
   escalar_a_humano, marcar_consulta_resuelta,
 ] as ToolDef<z.ZodType>[];
 

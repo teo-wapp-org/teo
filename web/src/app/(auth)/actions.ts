@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getPublicConfig } from "@/lib/data/platform-config";
+import { CURRENT_TERMS_VERSION } from "@/lib/legal";
 import { NewPasswordSchema } from "@/lib/schemas/auth";
 import { safeNext, siteOrigin } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ const SignupSchema = z.object({
   full_name: z.string().trim().min(2, "Ingresa tu nombre"),
   email: z.email("Ingresa un correo válido"),
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
-  terms: z.literal("on", { error: "Debes aceptar los términos y la política de privacidad" }),
+  terms: z.literal("on", { error: "Debes aceptar los términos, la privacidad y la declaración de comercio privado" }),
 });
 
 export async function signup(_: AuthState, formData: FormData): Promise<AuthState> {
@@ -51,7 +52,12 @@ export async function signup(_: AuthState, formData: FormData): Promise<AuthStat
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { full_name: parsed.data.full_name },
+      data: {
+        full_name: parsed.data.full_name,
+        terms_version: CURRENT_TERMS_VERSION,
+        terms_accepted_at: new Date().toISOString(),
+        ofac_private_attestation: true,
+      },
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });

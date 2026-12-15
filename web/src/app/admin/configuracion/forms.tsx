@@ -12,8 +12,10 @@ import {
   PROVIDER_LABELS,
   DEFAULT_MODELS,
   type AiSettings,
+  type BillingSettings,
   type BrandingSettings,
   type EmailSettings,
+  type ExchangeRateSettings,
   type MetaSettings,
   type PlacesSettings,
   type SettingKey,
@@ -55,7 +57,7 @@ function SettingForm({
 // ─────────────────────────────────────────────────────────────
 // Inteligencia artificial
 // ─────────────────────────────────────────────────────────────
-export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdit: boolean; keys: { openai: boolean; anthropic: boolean } }) {
+export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdit: boolean; keys: { openai: boolean; gemini: boolean; anthropic: boolean } }) {
   const [enabled, setEnabled] = useState(initial.enabled);
   return (
     <SettingForm settingKey="ai" canEdit={canEdit} label="Ajustes de inteligencia artificial">
@@ -86,8 +88,8 @@ export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdi
               options={AI_PROVIDERS.map((p) => ({ value: p, label: PROVIDER_LABELS[p] }))}
             />
             <p className="text-xs text-muted-foreground">
-              {!keys.openai && !keys.anthropic ? "Para usar OpenAI o Anthropic primero guarda su API key más abajo. " : ""}
-              El modo de prueba responde con textos fijos, sin costo. Si cambias de proveedor sin tocar los modelos, se usan los predeterminados: {DEFAULT_MODELS.openai.agent_model} y {DEFAULT_MODELS.openai.cheap_model} en OpenAI, {DEFAULT_MODELS.anthropic.agent_model} y {DEFAULT_MODELS.anthropic.cheap_model} en Anthropic.
+              {!keys.openai && !keys.gemini && !keys.anthropic ? "Para usar OpenAI, Gemini o Anthropic primero guarda su API key más abajo. " : ""}
+              El modo de prueba responde con textos fijos, sin costo. Si cambias de proveedor sin tocar los modelos, se usan los predeterminados: {DEFAULT_MODELS.openai.agent_model} y {DEFAULT_MODELS.openai.cheap_model} en OpenAI, {DEFAULT_MODELS.gemini.agent_model} y {DEFAULT_MODELS.gemini.cheap_model} en Gemini, {DEFAULT_MODELS.anthropic.agent_model} y {DEFAULT_MODELS.anthropic.cheap_model} en Anthropic.
             </p>
             {errors.provider && (
               <p role="alert" className="text-xs font-medium text-destructive">
@@ -103,6 +105,25 @@ export function AiForm({ initial, canEdit, keys }: { initial: AiSettings; canEdi
               </Field>
             </div>
             <ChoiceChips name="effort" legend="Esfuerzo de razonamiento" defaultValue={initial.effort} options={AI_EFFORTS.map((e) => ({ value: e, label: EFFORT_LABELS[e] }))} />
+          </Section>
+
+          <Section title="Optimización y notas de voz" description="Control de costos por turno y transcripción automática de audios de WhatsApp.">
+            <div className="space-y-3">
+              <Switch
+                id="ai-routing_enabled"
+                name="routing_enabled"
+                defaultChecked={initial.routing_enabled}
+                label="Enrutamiento inteligente de modelos"
+                description="Usa el modelo económico en saludos y consultas cortas; sube automáticamente al modelo del agente en pedidos, pagos, reclamos o archivos."
+              />
+              <Switch
+                id="ai-voice_transcription_enabled"
+                name="voice_transcription_enabled"
+                defaultChecked={initial.voice_transcription_enabled}
+                label="Transcripción automática de notas de voz"
+                description="Transcribe audios entrantes de WhatsApp (con OpenAI o Gemini) para que Teo y tu equipo los lean como texto."
+              />
+            </div>
           </Section>
 
           <Section title="Límites y tiempos">
@@ -243,10 +264,149 @@ export function BrandingForm({ initial, canEdit }: { initial: BrandingSettings; 
   return (
     <SettingForm settingKey="branding" canEdit={canEdit} label="Ajustes de marca y soporte">
       {({ field, errors }) => (
-        <Section title="Soporte" description="Se muestra a los comercios cuando necesitan ayuda.">
+        <Section title="Soporte" description="Canales y horario visibles en el Centro de Ayuda, el panel del comercio y la landing.">
           <Field htmlFor="branding-support_email" label="Correo de soporte" error={errors.support_email}>
-            <TextInput {...field("support_email")} type="email" defaultValue={initial.support_email ?? ""} placeholder="soporte@teo.ec" />
+            <TextInput {...field("support_email")} type="email" defaultValue={initial.support_email ?? ""} placeholder="soporte@soyteo.app" />
           </Field>
+          <Field
+            htmlFor="branding-support_whatsapp"
+            label="WhatsApp de soporte (opcional)"
+            hint="Con código de país, por ejemplo +58 412 123 4567."
+            error={errors.support_whatsapp}
+          >
+            <TextInput {...field("support_whatsapp")} type="tel" defaultValue={initial.support_whatsapp ?? ""} placeholder="+58 412 123 4567" />
+          </Field>
+          <Field
+            htmlFor="branding-support_hours"
+            label="Horario de atención"
+            hint="Si lo dejas vacío se muestra el horario estándar (L–V 09:00–18:00)."
+            error={errors.support_hours}
+          >
+            <TextInput
+              {...field("support_hours")}
+              defaultValue={initial.support_hours ?? ""}
+              placeholder="Lunes a viernes, 09:00 a 18:00 (Venezuela)"
+            />
+          </Field>
+        </Section>
+      )}
+    </SettingForm>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Cobros a comercios (#33, #34)
+// ─────────────────────────────────────────────────────────────
+export function BillingForm({ initial, canEdit }: { initial: BillingSettings; canEdit: boolean }) {
+  return (
+    <SettingForm settingKey="billing" canEdit={canEdit} label="Ajustes de cobros a comercios">
+      {({ field, errors }) => (
+        <>
+          <Section title="Pago Móvil" description="Datos que verán los comercios en Mi plan para reportar su Pago Móvil.">
+            <Switch id="billing-pago_movil_enabled" name="pago_movil_enabled" defaultChecked={initial.pago_movil_enabled} label="Habilitar Pago Móvil" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field htmlFor="billing-pago_movil_bank" label="Banco receptor" error={errors.pago_movil_bank}>
+                <TextInput {...field("pago_movil_bank")} defaultValue={initial.pago_movil_bank ?? ""} placeholder="Ej. Banesco / Mercantil" />
+              </Field>
+              <Field htmlFor="billing-pago_movil_phone" label="Teléfono" error={errors.pago_movil_phone}>
+                <TextInput {...field("pago_movil_phone")} defaultValue={initial.pago_movil_phone ?? ""} placeholder="0414-0000000" />
+              </Field>
+              <Field htmlFor="billing-pago_movil_id" label="Cédula o RIF" error={errors.pago_movil_id}>
+                <TextInput {...field("pago_movil_id")} defaultValue={initial.pago_movil_id ?? ""} placeholder="V-12345678 / J-..." />
+              </Field>
+            </div>
+          </Section>
+
+          <Section title="Zelle" description="Cuenta en EE. UU. para comercios que pagan en dólares.">
+            <Switch id="billing-zelle_enabled" name="zelle_enabled" defaultChecked={initial.zelle_enabled} label="Habilitar Zelle" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field htmlFor="billing-zelle_email" label="Correo de Zelle" error={errors.zelle_email}>
+                <TextInput {...field("zelle_email")} type="email" defaultValue={initial.zelle_email ?? ""} placeholder="pagos@soyteo.app" />
+              </Field>
+              <Field htmlFor="billing-zelle_holder" label="Titular de la cuenta" error={errors.zelle_holder}>
+                <TextInput {...field("zelle_holder")} defaultValue={initial.zelle_holder ?? ""} placeholder="Teo LLC" />
+              </Field>
+            </div>
+          </Section>
+
+          <Section title="Binance Pay / USDT" description="Cobros en USDT sin comisiones bancarias.">
+            <Switch id="billing-binance_enabled" name="binance_enabled" defaultChecked={initial.binance_enabled} label="Habilitar Binance Pay / USDT" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field htmlFor="billing-binance_id" label="Binance Pay ID o correo" error={errors.binance_id}>
+                <TextInput {...field("binance_id")} defaultValue={initial.binance_id ?? ""} placeholder="Pay ID o correo Binance" />
+              </Field>
+              <Field htmlFor="billing-binance_network" label="Red / detalle" error={errors.binance_network}>
+                <TextInput {...field("binance_network")} defaultValue={initial.binance_network ?? ""} placeholder="Binance Pay / USDT (TRC20)" />
+              </Field>
+            </div>
+          </Section>
+
+          <Section title="Paquete extra de mensajes y notas" description="Permite sumar mensajes al mes sin cambiar de plan (#34).">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field htmlFor="billing-extra_pack_messages" label="Mensajes del paquete extra" error={errors.extra_pack_messages}>
+                <TextInput {...field("extra_pack_messages")} type="number" inputMode="numeric" min={50} max={100000} defaultValue={initial.extra_pack_messages} />
+              </Field>
+              <Field htmlFor="billing-extra_pack_price_usd" label="Precio del paquete extra (USD)" error={errors.extra_pack_price_usd}>
+                <TextInput {...field("extra_pack_price_usd")} type="text" inputMode="decimal" defaultValue={initial.extra_pack_price_usd} />
+              </Field>
+            </div>
+            <Field
+              htmlFor="billing-instructions"
+              label="Instrucciones adicionales (opcional)"
+              hint="Se muestran al comercio antes de reportar su pago (ej. referencia BCV del día)."
+              error={errors.instructions}
+            >
+              <TextInput {...field("instructions")} defaultValue={initial.instructions ?? ""} maxLength={500} placeholder="Usa la tasa oficial BCV del día y guarda tu referencia." />
+            </Field>
+          </Section>
+        </>
+      )}
+    </SettingForm>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Tasa de cambio BCV (#115)
+// ─────────────────────────────────────────────────────────────
+export function ExchangeRateForm({ initial, canEdit }: { initial: ExchangeRateSettings; canEdit: boolean }) {
+  return (
+    <SettingForm settingKey="exchange_rate" canEdit={canEdit} label="Ajustes de tasa de cambio BCV">
+      {({ field, errors }) => (
+        <Section
+          title="Tasa oficial BCV y respaldo manual"
+          description="Si la fuente externa falla, Teo usa automáticamente la última tasa BCV guardada o la tasa manual."
+        >
+          <Switch
+            id="exchange_rate-use_manual"
+            name="use_manual"
+            defaultChecked={initial.use_manual}
+            label="Usar tasa manual en lugar de la BCV automática"
+            description="Actívalo solo si necesitas fijar manualmente la tasa global."
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              htmlFor="exchange_rate-manual_rate"
+              label="Tasa manual / respaldo (Bs por USD)"
+              hint="Se usa si el interruptor está activo o si aún no hay tasa BCV sincronizada."
+              error={errors.manual_rate}
+            >
+              <TextInput
+                {...field("manual_rate")}
+                type="text"
+                inputMode="decimal"
+                defaultValue={initial.manual_rate != null ? String(initial.manual_rate) : ""}
+                placeholder="Ej. 51.25"
+              />
+            </Field>
+            <Field
+              htmlFor="exchange_rate-source"
+              label="Fuente de tasa BCV (JSON HTTPS)"
+              hint="Por defecto: https://ve.dolarapi.com/v1/dolares/oficial"
+              error={errors.source}
+            >
+              <TextInput {...field("source")} type="url" defaultValue={initial.source} spellCheck={false} />
+            </Field>
+          </div>
         </Section>
       )}
     </SettingForm>

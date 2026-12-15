@@ -14,9 +14,11 @@
 // 5. Guarda las respuestas en messages (queued si WhatsApp, sent si simulador), registra agent_runs
 //    e incrementa el uso (increment_teo_usage; el simulador no consume cupo).
 import { addUsage, emptyUsage, type LlmMessage, type LlmToolResultBlock, textOf, toolUsesOf } from "../llm/types.ts";
+import { transcribePendingAudios } from "./audio.ts";
 import { escalateCase, ensureOpenCase, moveCase } from "./cases.ts";
 import { loadCaseState, loadOrgContext, quotaStatus } from "./context.ts";
 import { buildHistory, buildOrgContext, buildVolatile, systemBlocks } from "./prompt.ts";
+import { selectTurnTask } from "./routing.ts";
 import { generateSuggestions, loadCaseHistory } from "./suggest.ts";
 import { sanitizeReply, unknownAmounts } from "./text.ts";
 import { resolveAgentDeps } from "./runtime.ts";
@@ -40,7 +42,7 @@ export async function runAgentTurn(
   const log = deps.log ?? (() => {});
 
   const { data: conv, error: convErr } = await db.from("conversations")
-    .select("id, org_id, contact_id, channel, handled_by")
+    .select("id, org_id, contact_id, channel, handled_by, human_override_at, human_override_reason")
     .eq("org_id", orgId).eq("id", conversationId).maybeSingle();
   if (convErr) throw new Error(`conversation_load: ${convErr.message}`);
   if (!conv) throw new Error("conversation_not_found");
@@ -62,9 +64,37 @@ export async function runAgentTurn(
   if (!pending) return { ...base, replies: [], handledBy: conv.handled_by, skipped: "sin_mensajes" };
 
   const ctx = await loadOrgContext(db, orgId);
+
+  // #108: Reactivación automática de Teo tras N horas sin mensajes del comercio desde la app
+  let handledBy = conv.handled_by as "teo" | "humano";
+  if (
+    handledBy === "humano" &&
+    conv.human_override_reason === "app_echo" &&
+    ctx.settings.app_echo_resume_hours != null &&
+    ctx.settings.app_echo_resume_hours > 0 &&
+    conv.human_override_at
+  ) {
+    const resumeAfterMs = ctx.settings.app_echo_resume_hours * 3600_000;
+    const lastHumanTs = Math.max(
+      new Date(conv.human_override_at).getTime(),
+      lastOut ? new Date(lastOut.created_at).getTime() : 0,
+    );
+    if (deps.now().getTime() - lastHumanTs >= resumeAfterMs) {
+      await db.from("conversations").update({ handled_by: "teo", human_override_reason: null }).eq("id", conversationId);
+      await db.from("case_events").insert({
+        org_id: orgId,
+        case_id: c0.id,
+        actor: "sistema",
+        event: "app_echo_auto_resume",
+        detail: `Teo reactivado automáticamente tras ${ctx.settings.app_echo_resume_hours} h sin mensajes desde la app.`,
+      });
+      handledBy = "teo";
+    }
+  }
+
   let skip: SkipReason | null = null;
   if (ctx.org.status === "suspendido") skip = "suspendido";
-  else if (conv.handled_by === "humano") skip = "humano";
+  else if (handledBy === "humano") skip = "humano";
   else if (deps.aiEnabled === false) skip = "ia_pausada";
   else if (!ctx.settings.enabled) skip = "desactivado";
   else if (ctx.settings.mode === "copiloto") skip = "copiloto";
@@ -88,13 +118,25 @@ export async function runAgentTurn(
     loadCaseHistory(deps, orgId, caseRow.id),
     db.from("contacts").select("name").eq("org_id", orgId).eq("id", conv.contact_id).maybeSingle(),
   ]);
+  // #24: Transcribir notas de voz entrantes pendientes antes de armar el historial
+  await transcribePendingAudios(deps, orgId, rows);
+
+  // #23: Enrutamiento inteligente de modelos (económico por defecto, potente si hay complejidad)
+  const route = selectTurnTask({
+    routingEnabled: Boolean(deps.modelRouting),
+    rows,
+    caseStatus: caseRow.status,
+    hasOrder: Boolean(state.order?.items.length),
+  });
+  log("model_route", { task: route.task, reason: route.reason });
+
   const volatile = buildVolatile(deps.now(), ctx, state, { name: contact.data?.name ?? null });
   const convo: LlmMessage[] = [...buildHistory(rows), { role: "system", content: volatile }];
   const system = systemBlocks(ctx);
   const knownSources = [buildOrgContext(ctx), volatile];
 
   const toolCtx: ToolContext = {
-    db, now: deps.now, orgId, caseId: caseRow.id, contactId: conv.contact_id, conversationId,
+    db, llm: deps.llm, now: deps.now, orgId, caseId: caseRow.id, contactId: conv.contact_id, conversationId,
     timezone: ctx.org.timezone, extraReplies: [], escalated: false,
   };
 
@@ -116,7 +158,9 @@ export async function runAgentTurn(
       if (iterations >= (deps.maxToolIterations ?? MAX_TOOL_ITERATIONS)) { error = "max_iterations"; break; }
       let res;
       try {
-        res = await deps.llm.complete({ task: "agent", system, tools: TOOL_DEFS, messages: convo }, { signal: abort.signal });
+        // Si el turno económico dispara múltiples rondas de herramientas, sube al modelo principal.
+        const turnTask = iterations === 0 ? route.task : "agent";
+        res = await deps.llm.complete({ task: turnTask, system, tools: TOOL_DEFS, messages: convo }, { signal: abort.signal });
       } catch (e) {
         llmFailures++;
         log("llm_error", { error: String(e), attempt: llmFailures });

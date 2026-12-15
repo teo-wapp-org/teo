@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Teo · Deck de Ventas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0B1F3A;
+      --navy-card: #102A4D;
+      --green: #00D97E;
+      --lilac: #D9D6FF;
+      --cloud: #F5F8FC;
+      --muted: #586679;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--navy);
+      background: #D7E0EC;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    h1, h2, h3 { font-family: "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.025em; }
+    .slide {
+      width: 1280px;
+      height: 720px;
+      margin: 24px auto;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 54px 68px;
+      background: var(--cloud);
+      box-shadow: 0 18px 40px rgba(11, 31, 58, 0.16);
+      page-break-after: always;
+      break-after: page;
+    }
+    .slide.dark {
+      background: var(--navy);
+      color: #F5F8FC;
+    }
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .slide-top img { height: 34px; width: auto; }
+    .slide-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .dark .slide-num { color: rgba(245, 248, 252, 0.55); }
+    .pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--lilac);
+      color: var(--navy);
+      margin-bottom: 16px;
+    }
+    .dark .pill {
+      background: rgba(0, 217, 126, 0.16);
+      color: var(--green);
+    }
+    h1 { font-size: 56px; line-height: 1.06; font-weight: 800; }
+    h2 { font-size: 40px; line-height: 1.1; font-weight: 800; margin-bottom: 12px; }
+    .accent { color: var(--green); }
+    .lead { font-size: 20px; color: var(--muted); max-width: 780px; line-height: 1.45; }
+    .dark .lead { color: rgba(245, 248, 252, 0.8); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dark .card {
+      background: var(--navy-card);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #F5F8FC;
+    }
+    .card h3 { font-size: 20px; font-weight: 700; }
+    .card p { font-size: 15px; color: var(--muted); line-height: 1.5; }
+    .dark .card p { color: rgba(245, 248, 252, 0.78); }
+    .badge-num {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: var(--green);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 16px;
+    }
+    .stages { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .stage {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--lilac);
+      color: var(--navy);
+    }
+    .stage.win { background: var(--green); color: var(--navy); }
+    .plan {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .plan.featured { border: 3px solid var(--navy); background: #FFFFFF; }
+    .price { font-size: 38px; font-weight: 800; font-family: "Plus Jakarta Sans", sans-serif; }
+    .price span { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .cta-box {
+      display: inline-block;
+      background: var(--green);
+      color: var(--navy);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      padding: 16px 32px;
+      border-radius: 14px;
+      text-decoration: none;
+    }
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .dark .foot { color: rgba(245, 248, 252, 0.55); }
+    .chat-card {
+      background: #0E2747;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 15px;
+    }
+    .b-in { align-self: flex-end; background: #1F5C4B; color: #FFF; padding: 11px 16px; border-radius: 16px 16px 4px 16px; max-width: 82%; }
+    .b-out { align-self: flex-start; background: rgba(255, 255, 255, 0.12); color: #F5F8FC; padding: 11px 16px; border-radius: 16px 16px 16px 4px; max-width: 88%; }
+    .quote-chip { background: var(--cloud); border: 1px solid var(--border); padding: 10px 14px; border-radius: 12px; font-style: italic; font-size: 14px; color: var(--navy); }
+    @page { size: 1280px 720px; margin: 0; }
+    @media print {
+      body { background: none; }
+      .slide { margin: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1 -->
+  <section class="slide dark">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-oscuro.svg" alt="Teo" />
+      <span class="slide-num">01 / 10</span>
+    </div>
+    <div class="grid-2" style="align-items: center;">
+      <div>
+        <span class="pill">Asistente inteligente para ventas por WhatsApp</span>
+        <h1>Convierte tus conversaciones en <span class="accent">ventas</span>.</h1>
+        <p class="lead" style="margin-top: 20px;">
+          Teo atiende el WhatsApp de tu negocio 24/7, arma el pedido con tu catálogo real y organiza a tus clientes por estado. Tú solo confirmas el pago.
+        </p>
+      </div>
+      <div style="display:flex; justify-content:center;">
+        <img src="../../web/public/brand/personaje.png" alt="Teo" style="width:300px; height:auto; border-radius:36px;" />
+      </div>
+    </div>
+    <div class="foot"><span>soyteo.app</span><span>Hecho en Ecuador</span></div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-claro.svg" alt="Teo" />
+      <span class="slide-num">02 / 10</span>
+    </div>
+    <div>
+      <span class="pill">El problema</span>
+      <h2>Tus clientes escriben por WhatsApp, pero muchos se van sin comprar.</h2>
+      <div class="grid-3" style="margin-top: 28px;">
+        <div class="card">
+          <div class="badge-num">1</div>
+          <h3>Respuestas tardías</h3>
+          <p>En hora pico, de noche o en fin de semana, esperar 30 minutos hace que el cliente compre en otro local.</p>
+        </div>
+        <div class="card">
+          <div class="badge-num">2</div>
+          <h3>Chats desordenados</h3>
+          <p>Decenas de conversaciones mezcladas: nadie sabe quién pidió precio, quién falta pagar ni quién necesita ayuda.</p>
+        </div>
+        <div class="card">
+          <div class="badge-num">3</div>
+          <h3>Trabajo repetitivo</h3>
+          <p>Responder precios, tallas, horarios, ubicaciones y datos bancarios 50 veces al día consume a tu equipo.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Teo · Presentación comercial</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide dark">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-oscuro.svg" alt="Teo" />
+      <span class="slide-num">03 / 10</span>
+    </div>
+    <div class="grid-2" style="align-items: center;">
+      <div>
+        <span class="pill">La solución</span>
+        <h2>Un vendedor que conoce tu negocio y atiende en segundos.</h2>
+        <p class="lead" style="margin-top: 14px;">
+          Responde con la voz de tu marca usando tu catálogo, tus horarios y tus formas de pago. Calcula el total en el servidor y deja el pedido listo para cobrar.
+        </p>
+      </div>
+      <div class="chat-card">
+        <div class="b-in">Hola! ¿Tienen torta de chocolate para hoy?</div>
+        <div class="b-out">¡Hola! Sí, tenemos entera a $18 o porción a $3,50. ¿Para retirar o con envío?</div>
+        <div class="b-in">Entera, envío a La Carolina</div>
+        <div class="b-out">Perfecto: $18 + envío $2,50 = <strong>$20,50</strong>. Te paso los datos para transferencia.</div>
+      </div>
+    </div>
+    <div class="foot"><span>Teo · Presentación comercial</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-claro.svg" alt="Teo" />
+      <span class="slide-num">04 / 10</span>
+    </div>
+    <div>
+      <span class="pill">Implementación rápida</span>
+      <h2>De cero a vender en menos de 30 minutos</h2>
+      <div class="grid-4" style="margin-top: 28px;">
+        <div class="card">
+          <div class="badge-num">1</div>
+          <h3>Carga tu negocio</h3>
+          <p>Productos, fotos, variantes, horarios y pagos. Importa desde Excel/CSV o Google.</p>
+        </div>
+        <div class="card">
+          <div class="badge-num">2</div>
+          <h3>Prueba en simulador</h3>
+          <p>Chatea con Teo usando tus propios productos antes de conectarlo a tus clientes.</p>
+        </div>
+        <div class="card">
+          <div class="badge-num">3</div>
+          <h3>Conecta WhatsApp</h3>
+          <p>API oficial de Meta con tu número actual. Sigues usando tu app en el teléfono.</p>
+        </div>
+        <div class="card">
+          <div class="badge-num">4</div>
+          <h3>Confirma pagos</h3>
+          <p>Revisas el comprobante en tu panel, confirmas y Teo le avisa a tu cliente.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Teo · Presentación comercial</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 5 -->
+  <section class="slide">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-claro.svg" alt="Teo" />
+      <span class="slide-num">05 / 10</span>
+    </div>
+    <div class="grid-2" style="align-items: center;">
+      <div>
+        <span class="pill">Panel operativo</span>
+        <h2>Tablero Kanban en vivo y modo copiloto</h2>
+        <p class="lead" style="margin-top: 12px;">
+          Cada conversación es un caso que avanza solo. Tu equipo puede tomar cualquier chat en un clic y usar las respuestas que Teo sugiere.
+        </p>
+        <div class="stages" style="margin-top: 22px;">
+          <span class="stage">Nuevo</span>
+          <span class="stage">En conversación</span>
+          <span class="stage">Cotización</span>
+          <span class="stage">Esperando pago</span>
+          <span class="stage win">Venta cerrada</span>
+        </div>
+      </div>
+      <div class="card" style="gap: 16px;">
+        <h3>Control humano siempre activo</h3>
+        <p><strong>Toggle Teo / Humano:</strong> toma el control de cualquier caso cuando quieras.</p>
+        <p><strong>Sugerencias IA:</strong> si prefieres escribir tú, Teo redacta un borrador listo para enviar.</p>
+        <p><strong>Escalamiento automático:</strong> si el cliente pide algo fuera del catálogo, Teo te avisa sin inventar.</p>
+      </div>
+    </div>
+    <div class="foot"><span>Teo · Presentación comercial</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 6 -->
+  <section class="slide dark">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-oscuro.svg" alt="Teo" />
+      <span class="slide-num">06 / 10</span>
+    </div>
+    <div>
+      <span class="pill">Confianza y seguridad</span>
+      <h2>Diseñado para que Teo nunca invente ni ponga en riesgo tu número</h2>
+      <div class="grid-3" style="margin-top: 28px;">
+        <div class="card">
+          <h3>Precios desde tu backend</h3>
+          <p>Los totales, impuestos y stock se calculan contra tu catálogo real, nunca de memoria.</p>
+        </div>
+        <div class="card">
+          <h3>WhatsApp Cloud API oficial</h3>
+          <p>Conexión autorizada por Meta. Teo solo responde cuando un cliente te escribe (cero spam).</p>
+        </div>
+        <div class="card">
+          <h3>Privacidad y LOPDP</h3>
+          <p>Aislamiento estricto por comercio (RLS), credenciales cifradas y cumplimiento en Ecuador.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Teo · Presentación comercial</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 7 -->
+  <section class="slide">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-claro.svg" alt="Teo" />
+      <span class="slide-num">07 / 10</span>
+    </div>
+    <div>
+      <span class="pill">Casos de uso por rubro</span>
+      <h2>Adaptado a cómo vende tu negocio</h2>
+      <div class="grid-2" style="margin-top: 22px; gap: 18px;">
+        <div class="card">
+          <h3>Cafeterías y restaurantes</h3>
+          <div class="quote-chip">“¿Tienen combos de desayuno para envío al norte de Quito?”</div>
+          <p>Consulta menú y cobertura, suma el envío y entrega los datos de transferencia.</p>
+        </div>
+        <div class="card">
+          <h3>Tiendas de ropa y retail</h3>
+          <div class="quote-chip">“¿Les queda la chaqueta verde en talla M?”</div>
+          <p>Revisa variantes y stock real, muestra alternativas y reserva el pedido.</p>
+        </div>
+        <div class="card">
+          <h3>Farmacias y bienestar</h3>
+          <div class="quote-chip">“¿A qué hora abren en Urdesa y aceptan tarjeta?”</div>
+          <p>Informa horarios por sucursal y escala a un asesor humano en consultas sensibles.</p>
+        </div>
+        <div class="card">
+          <h3>Servicios y negocios locales</h3>
+          <div class="quote-chip">“Quiero cotizar el paquete completo para este sábado.”</div>
+          <p>Recoge datos clave, cotiza con tus tarifas y deja el caso listo para seguimiento.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Teo · Presentación comercial</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 8 -->
+  <section class="slide">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-claro.svg" alt="Teo" />
+      <span class="slide-num">08 / 10</span>
+    </div>
+    <div>
+      <span class="pill">Precios en USD</span>
+      <h2>Solo pagas por las respuestas de Teo</h2>
+      <p class="lead">Los mensajes de tus clientes y de tu equipo son gratis. Sin contratos ni permanencia.</p>
+      <div class="grid-4" style="margin-top: 24px;">
+        <div class="plan">
+          <div><h3>Gratis</h3><div class="price">$0 <span>/mes</span></div></div>
+          <p>Para probar en el simulador y dar los primeros pasos.</p>
+        </div>
+        <div class="plan">
+          <div><h3>Emprende</h3><div class="price">$19 <span>/mes</span></div></div>
+          <p>Catálogo completo, importación CSV/Excel y modo copiloto.</p>
+        </div>
+        <div class="plan featured">
+          <div><span class="pill" style="margin-bottom:8px;">Más elegido</span><h3>Negocio</h3><div class="price">$39 <span>/mes</span></div></div>
+          <p>Para comercios activos con equipo y ventas diarias por WhatsApp.</p>
+        </div>
+        <div class="plan">
+          <div><h3>Pro</h3><div class="price">$99 <span>/mes</span></div></div>
+          <p>Alto volumen, métricas avanzadas y soporte dedicado.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Pago anual: 2 meses gratis · Si se agota el cupo pasa a modo copiloto</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 9 -->
+  <section class="slide dark">
+    <div class="slide-top">
+      <img src="../../web/public/brand/logo-oscuro.svg" alt="Teo" />
+      <span class="slide-num">09 / 10</span>
+    </div>
+    <div>
+      <span class="pill">Programa Piloto Ecuador</span>
+      <h2>Acompañamiento directo hasta tu primera venta</h2>
+      <div class="grid-3" style="margin-top: 28px;">
+        <div class="card">
+          <div class="badge-num" style="background: var(--green); color: var(--navy);">14d</div>
+          <h3>Prueba sin tarjeta</h3>
+          <p>Empieza gratis y mide resultados reales con tus propios clientes antes de pagar.</p>
+        </div>
+        <div class="card">
+          <div class="badge-num" style="background: var(--green); color: var(--navy);">30m</div>
+          <h3>Onboarding asistido</h3>
+          <p>Sesión 1:1 para cargar tu catálogo, horarios, pagos y probar el simulador contigo.</p>
+        </div>
+        <div class="card">
+          <div class="badge-num" style="background: var(--green); color: var(--navy);">30d</div>
+          <h3>Seguimiento cercano</h3>
+          <p>Arranque en modo copiloto y revisión conjunta en días 1, 7 y 30.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Cupos limitados para comercios piloto</span><span>soyteo.app</span></div>
+  </section>
+
+  <!-- SLIDE 10 -->
+  <section class="slide dark" style="text-align: center; align-items: center;">
+    <div class="slide-top" style="width:100%;">
+      <img src="../../web/public/brand/logo-oscuro.svg" alt="Teo" />
+      <span class="slide-num">10 / 10</span>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:center; gap: 22px; max-width: 780px;">
+      <img src="../../web/public/brand/personaje.png" alt="Teo" style="width:124px; height:auto; border-radius:28px;" />
+      <h1>¡Hola! Soy Teo. <span class="accent">¿Vendemos?</span></h1>
+      <p class="lead">Crea tu cuenta gratis en 2 minutos, carga 5 productos y prueba cómo vende Teo en el simulador hoy mismo.</p>
+      <a class="cta-box" href="https://soyteo.app/registro">soyteo.app/registro</a>
+    </div>
+    <div class="foot" style="width:100%;"><span>Teo · Ventas por WhatsApp</span><span>Hecho en Ecuador</span></div>
+  </section>
+</body>
+</html>

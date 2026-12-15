@@ -3,6 +3,7 @@
 const RPC_ERRORS: Record<string, string> = {
   anthropic_key_missing: "Primero guarda la API key de Anthropic.",
   openai_key_missing: "Primero guarda la API key de OpenAI.",
+  gemini_key_missing: "Primero guarda la API key de Gemini.",
   invalid_provider: "Ese proveedor de IA no es válido.",
   invalid_effort: "Ese nivel de esfuerzo no es válido.",
   invalid_trial_plan: "El plan de prueba elegido no existe.",
@@ -14,6 +15,8 @@ const RPC_ERRORS: Record<string, string> = {
   forbidden: "Solo un superadmin puede hacer esto.",
   cannot_remove_self: "No puedes quitarte a ti mismo del equipo Teo.",
   last_superadmin: "Debe quedar al menos un superadmin en el equipo Teo.",
+  already_reviewed: "Este pago ya fue revisado anteriormente.",
+  invalid_decision: "Decisión inválida.",
   not_found: "No encontramos una cuenta con ese correo. Pídele que primero se registre en Teo y vuelve a intentarlo.",
 };
 
@@ -38,6 +41,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "org.subscription": "Cambió la suscripción",
   "org.reset_usage": "Reinició el uso del mes",
   "org.agent_enabled": "Activó o pausó a Teo",
+  "org.export_data": "Exportó los datos del comercio",
   "platform.setting": "Cambió un ajuste de la plataforma",
   "platform.secret_set": "Guardó un secreto",
   "platform.secret_delete": "Eliminó un secreto",
@@ -45,6 +49,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "platform.admin_remove": "Quitó a alguien del equipo Teo",
   "platform.plan_insert": "Creó un plan",
   "platform.plan_update": "Editó un plan",
+  "billing.payment_approved": "Aprobó un pago de suscripción",
+  "billing.payment_rejected": "Rechazó un pago de suscripción",
 };
 
 export const auditActionLabel = (a: string) => AUDIT_ACTION_LABELS[a] ?? a;
@@ -56,11 +62,14 @@ export const SETTING_LABELS: Record<string, string> = {
   places: "Google Places",
   email: "Correo",
   branding: "Marca y soporte",
+  billing: "Cobros a comercios",
+  exchange_rate: "Tasa de cambio (BCV)",
 };
 
 export const SECRET_LABELS: Record<string, string> = {
   anthropic_api_key: "API key de Anthropic",
   openai_api_key: "API key de OpenAI",
+  gemini_api_key: "API key de Gemini",
   google_places_api_key: "API key de Google Places",
   meta_app_secret: "App Secret de Meta",
   whatsapp_verify_token: "Verify token del webhook",

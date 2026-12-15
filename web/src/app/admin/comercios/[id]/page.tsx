@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Eye, MessageCircle } from "lucide-react";
+import { ArrowLeft, Download, Eye, MessageCircle } from "lucide-react";
 import { z } from "zod";
 import { AgentToggleButton, OrgStatusButton, ResetUsageButton, SubscriptionForm } from "@/components/admin/org-actions";
 import { ReadOnlyNotice, Section } from "@/components/forms/fields";
@@ -11,6 +11,7 @@ import { requirePlatformAdmin } from "@/lib/auth";
 import { daysAgoIso, formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { ORG_STATUS_CLS, ORG_STATUS_LABELS, SUBSCRIPTION_LABELS } from "@/lib/schemas/admin";
 import { createClient } from "@/lib/supabase/server";
+import { QUALITY_LABEL, QUALITY_STYLE, formatMessagingLimitTier } from "@/lib/whatsapp/constants";
 
 const ROLE_LABELS: Record<string, string> = { owner: "Dueño", admin: "Admin", operador: "Operador" };
 const WA_LABELS: Record<string, string> = { pendiente: "Pendiente", conectado: "Conectado", desconectado: "Desconectado", error: "Con error" };
@@ -22,7 +23,11 @@ export default async function AdminComercioPage({ params }: PageProps<"/admin/co
   const canEdit = role === "superadmin";
   const supabase = await createClient();
 
-  const { data: org } = await supabase.from("organizations").select("id, name, slug, rubro, status, created_at, timezone, currency").eq("id", id).maybeSingle();
+  const { data: org } = await supabase
+    .from("organizations")
+    .select("id, name, slug, rubro, status, created_at, timezone, currency, terms_version, terms_accepted_at, ofac_private_attestation, billing_legal_name, billing_tax_id")
+    .eq("id", id)
+    .maybeSingle();
   if (!org) notFound();
 
   const since = daysAgoIso(30);
@@ -31,7 +36,7 @@ export default async function AdminComercioPage({ params }: PageProps<"/admin/co
     supabase.from("subscriptions").select("plan_id, status, trial_ends_at, current_period_start, current_period_end, plan:plans(name, teo_messages_month)").eq("org_id", id).maybeSingle(),
     supabase.from("usage_counters").select("period_start, teo_messages, extra_messages").eq("org_id", id).order("period_start", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("agent_settings").select("enabled, mode").eq("org_id", id).maybeSingle(),
-    supabase.from("whatsapp_accounts").select("status, display_phone_number, verified_name, quality_rating, connected_at").eq("org_id", id).order("created_at", { ascending: false }),
+    supabase.from("whatsapp_accounts").select("status, display_phone_number, verified_name, quality_rating, messaging_limit_tier, connected_at, coexistence_enabled, coexistence_status").eq("org_id", id).order("created_at", { ascending: false }),
     supabase.from("cases").select("id", { count: "exact", head: true }).eq("org_id", id).gte("opened_at", since),
     supabase.from("messages").select("id", { count: "exact", head: true }).eq("org_id", id).gte("created_at", since),
     supabase.from("orders").select("total").eq("org_id", id).in("status", ["confirmado", "pagado"]).gte("created_at", since).limit(5000),
@@ -62,11 +67,31 @@ export default async function AdminComercioPage({ params }: PageProps<"/admin/co
               /{org.slug}
               {org.rubro ? ` · ${org.rubro}` : ""} · alta {formatDate(org.created_at)}
             </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+              {org.terms_version ? (
+                <Badge variant="outline">Términos v{org.terms_version}</Badge>
+              ) : (
+                <Badge variant="outline" className="text-muted-foreground">Sin versión de términos</Badge>
+              )}
+              {org.ofac_private_attestation && (
+                <Badge variant="secondary">Comercio privado (OFAC)</Badge>
+              )}
+              {org.billing_tax_id && (
+                <Badge variant="outline">
+                  Fiscal: {org.billing_legal_name ? `${org.billing_legal_name} · ` : ""}{org.billing_tax_id}
+                </Badge>
+              )}
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href={`/app/${org.slug}`} className={buttonVariants({ variant: "outline" })}>
               <Eye aria-hidden data-icon="inline-start" /> Ver como
             </Link>
+            {canEdit && (
+              <a href={`/admin/comercios/${org.id}/export`} className={buttonVariants({ variant: "outline" })}>
+                <Download aria-hidden data-icon="inline-start" /> Exportar datos
+              </a>
+            )}
             {canEdit && <OrgStatusButton orgId={org.id} name={org.name} status={org.status} />}
           </div>
         </div>
@@ -157,10 +182,20 @@ export default async function AdminComercioPage({ params }: PageProps<"/admin/co
             <ul className="space-y-2 text-sm">
               {waAccounts.map((w, i) => (
                 <li key={i} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
+                  <span className="flex flex-wrap items-center gap-1.5">
                     <span className="font-medium">{w.display_phone_number ?? "Número pendiente"}</span>
-                    {w.verified_name && <span className="text-muted-foreground"> · {w.verified_name}</span>}
-                    {w.quality_rating && <span className="text-muted-foreground"> · calidad {w.quality_rating}</span>}
+                    {w.verified_name && <span className="text-muted-foreground">· {w.verified_name}</span>}
+                    {w.quality_rating && (
+                      <Badge className={QUALITY_STYLE[w.quality_rating] ?? QUALITY_STYLE.UNKNOWN}>
+                        Calidad {QUALITY_LABEL[w.quality_rating] ?? w.quality_rating}
+                      </Badge>
+                    )}
+                    {w.messaging_limit_tier && (
+                      <span className="text-xs text-muted-foreground">
+                        · {formatMessagingLimitTier(w.messaging_limit_tier)}
+                      </span>
+                    )}
+                    {w.coexistence_enabled && <span className="text-muted-foreground">· coexistencia ({w.coexistence_status})</span>}
                   </span>
                   <Badge variant={w.status === "conectado" ? "secondary" : "outline"}>{WA_LABELS[w.status] ?? w.status}</Badge>
                 </li>

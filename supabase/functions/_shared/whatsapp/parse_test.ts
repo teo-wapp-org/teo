@@ -80,8 +80,74 @@ Deno.test("procesa todos los entry/changes, mensajes y statuses", () => {
 });
 
 Deno.test("payload vacío o raro no rompe", () => {
-  assertEquals(parseWebhook({}), { messages: [], statuses: [] });
-  assertEquals(parseWebhook({ entry: [{ changes: [{ value: {} }] }] }), { messages: [], statuses: [] });
+  const empty = { messages: [], echoes: [], contactSyncs: [], historyItems: [], accountEvents: [], statuses: [] };
+  assertEquals(parseWebhook({}), empty);
+  assertEquals(parseWebhook({ entry: [{ changes: [{ value: {} }] }] }), empty);
+});
+
+Deno.test("coexistencia: parsea smb_message_echoes, smb_app_state_sync, history y account_update (#107, #109, #110)", () => {
+  const parsed = parseWebhook({
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        id: "W1",
+        changes: [
+          {
+            field: "smb_message_echoes",
+            value: {
+              metadata: { phone_number_id: "111" },
+              message_echoes: [
+                { from: "584120000000", to: "584149999999", id: "wamid.ECHO1", timestamp: "1763600100", type: "text", text: { body: "Ya te envío el pedido" } },
+              ],
+            },
+          },
+          {
+            field: "smb_app_state_sync",
+            value: {
+              metadata: { phone_number_id: "111" },
+              state_sync: [{ contact: { full_name: "María Gómez", phone_number: "+58 414 999 9999" }, action: "add" }],
+            },
+          },
+          {
+            field: "history",
+            value: {
+              metadata: { phone_number_id: "111", display_phone_number: "+58 412 000 0000" },
+              history: [
+                {
+                  metadata: { progress: 100 },
+                  threads: [
+                    {
+                      id: "584149999999",
+                      messages: [
+                        { from: "584149999999", id: "wamid.HIST1", timestamp: "1763500000", type: "text", text: { body: "Hola previo" } },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+          {
+            field: "account_update",
+            value: { metadata: { phone_number_id: "111" }, event: "PARTNER_APP_UNINSTALLED" },
+          },
+          {
+            field: "phone_number_quality_update",
+            value: { metadata: { phone_number_id: "111" }, event: "FLAGGED", current_limit: "TIER_1K" },
+          },
+        ],
+      },
+    ],
+  });
+  assertEquals(parsed.echoes.length, 1);
+  assertEquals([parsed.echoes[0].recipientWaId, parsed.echoes[0].body], ["584149999999", "Ya te envío el pedido"]);
+  assertEquals(parsed.contactSyncs, [{ phoneNumberId: "111", waId: "584149999999", profileName: "María Gómez" }]);
+  assertEquals(parsed.historyItems.length, 1);
+  assertEquals([parsed.historyItems[0].direction, parsed.historyItems[0].progress], ["in", 100]);
+  assertEquals(parsed.accountEvents, [
+    { phoneNumberId: "111", wabaId: "W1", coexistenceStatus: "desconectado", qualityRating: null, messagingLimitTier: null },
+    { phoneNumberId: "111", wabaId: "W1", coexistenceStatus: "en_riesgo", qualityRating: "YELLOW", messagingLimitTier: "TIER_1K" },
+  ]);
 });
 
 Deno.test("extensión y ruta de media", () => {

@@ -31,6 +31,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
         if: env.HAS_E2E_SECRETS == 'true'
@@ -42,3 +43,30 @@ jobs:
           name: e2e-report
           path: web/e2e-report
           retention-days: 7
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Deno unit tests (Edge Functions)
+        working-directory: supabase/functions
+        run: >
+          deno test --allow-env
+          _shared/config_test.ts
+          _shared/llm/openai_test.ts
+          _shared/agent/audio_test.ts
+          _shared/agent/routing_test.ts
+          _shared/agent/text_test.ts
+          _shared/agent/receipt_test.ts
+          _shared/agent/security_test.ts
+          _shared/whatsapp/parse_test.ts
+          _shared/whatsapp/signature_test.ts
+          _shared/whatsapp/client_test.ts
+          _shared/whatsapp/outbound_test.ts
+          admin-ops/app_test.ts
+          whatsapp-webhook/handler_test.ts
+          whatsapp-connect/app_test.ts
+          places/app_test.ts

@@ -60,7 +60,7 @@ export function BusinessForm({ slug, initial, canEdit }: { slug: string; initial
               <TextInput {...field("instagram")} defaultValue={initial.instagram} placeholder="@tunegocio" />
             </Field>
             <Field htmlFor="phone" label="Teléfono" error={errors.phone}>
-              <TextInput {...field("phone")} type="tel" defaultValue={initial.phone} placeholder="+593 99 999 9999" />
+              <TextInput {...field("phone")} type="tel" defaultValue={initial.phone} placeholder="+58 412 123 4567" />
             </Field>
           </div>
         </Section>

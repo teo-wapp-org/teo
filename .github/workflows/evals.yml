@@ -1,0 +1,49 @@
+name: Agent Evals
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/agent/prompt.ts"
+      - "supabase/functions/_shared/agent/tools.ts"
+      - "supabase/functions/_shared/agent/text.ts"
+      - "evals/**"
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Proveedor LLM (fake=$0, openai o anthropic)"
+        required: true
+        default: "fake"
+        type: choice
+        options:
+          - fake
+          - openai
+          - anthropic
+      model:
+        description: "Modelo (opcional, vacío usa el por defecto)"
+        required: false
+        default: ""
+      max_cost_usd:
+        description: "Presupuesto máximo en USD"
+        required: true
+        default: "1.00"
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ejecutar suite de evals (36 conversaciones doradas)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          PROVIDER="${{ inputs.provider || 'fake' }}"
+          MAX_COST="${{ inputs.max_cost_usd || '1.00' }}"
+          MODEL_ARG=""
+          if [ -n "${{ inputs.model }}" ]; then
+            MODEL_ARG="--model ${{ inputs.model }}"
+          fi
+          node evals/run-evals.mjs --provider "$PROVIDER" $MODEL_ARG --max-cost "$MAX_COST"

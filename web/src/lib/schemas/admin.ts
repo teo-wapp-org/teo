@@ -59,18 +59,31 @@ const modelId = (label: string) =>
 // ─────────────────────────────────────────────────────────────
 // Ajustes de plataforma (admin_set_setting)
 // ─────────────────────────────────────────────────────────────
-export const SETTING_KEYS = ["ai", "meta", "signup", "places", "email", "branding"] as const;
+export const SETTING_KEYS = ["ai", "meta", "signup", "places", "email", "branding", "billing", "exchange_rate"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
-export const AI_PROVIDERS = ["openai", "anthropic", "fake"] as const;
+export const AI_PROVIDERS = ["openai", "gemini", "anthropic", "fake"] as const;
 export const AI_EFFORTS = ["low", "medium", "high"] as const;
-export const PROVIDER_LABELS: Record<(typeof AI_PROVIDERS)[number], string> = { openai: "OpenAI (ChatGPT)", anthropic: "Anthropic (Claude)", fake: "Modo de prueba" };
-/** Modelos por defecto de cada proveedor real (si el ajuste trae modelos del otro proveedor, se reemplazan). */
+export const PROVIDER_LABELS: Record<(typeof AI_PROVIDERS)[number], string> = {
+  openai: "OpenAI (ChatGPT)",
+  gemini: "Google Gemini",
+  anthropic: "Anthropic (Claude)",
+  fake: "Modo de prueba",
+};
+/** Modelos por defecto de cada proveedor real (si el ajuste trae modelos de otro proveedor, se reemplazan). */
 export const DEFAULT_MODELS = {
   openai: { agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" },
+  gemini: { agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" },
   anthropic: { agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" },
 } as const;
-const familyOf = (m: string) => (/^claude/i.test(m) ? "anthropic" : /^(gpt|o\d|chatgpt)/i.test(m) ? "openai" : "other");
+const familyOf = (m: string) =>
+  /^claude/i.test(m)
+    ? "anthropic"
+    : /^gemini/i.test(m)
+      ? "gemini"
+      : /^(gpt|o\d|chatgpt)/i.test(m)
+        ? "openai"
+        : "other";
 export const EFFORT_LABELS: Record<(typeof AI_EFFORTS)[number], string> = { low: "Bajo", medium: "Medio", high: "Alto" };
 
 export const AiSettingSchema = z
@@ -83,15 +96,20 @@ export const AiSettingSchema = z
     max_tool_iterations: int(1, 20, "el máximo de iteraciones"),
     timeout_s: int(5, 300, "el tiempo máximo"),
     debounce_seconds: int(0, 60, "la espera"),
+    routing_enabled: bool,
+    voice_transcription_enabled: bool,
   })
   .transform(({ timeout_s, ...v }) => {
     const d = v.provider === "fake" ? null : DEFAULT_MODELS[v.provider];
-    const other = v.provider === "openai" ? "anthropic" : "openai";
+    const mismatched = (m: string) => {
+      const f = familyOf(m);
+      return f !== "other" && f !== v.provider;
+    };
     return {
       ...v,
       // Cambiar de proveedor sin tocar los modelos: se usan los predeterminados del proveedor elegido.
-      agent_model: d && familyOf(v.agent_model) === other ? d.agent_model : v.agent_model,
-      cheap_model: d && familyOf(v.cheap_model) === other ? d.cheap_model : v.cheap_model,
+      agent_model: d && mismatched(v.agent_model) ? d.agent_model : v.agent_model,
+      cheap_model: d && mismatched(v.cheap_model) ? d.cheap_model : v.cheap_model,
       timeout_ms: timeout_s * 1000,
     };
   });
@@ -117,7 +135,67 @@ export const EmailSettingSchema = z.object({
   from_email: optEmail,
 });
 
-export const BrandingSettingSchema = z.object({ support_email: optEmail });
+const optWhatsapp = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => v === null || /^\+?[\d\s()-]{8,20}$/.test(v), "Ingresa un número válido con código de país (ej. +58 412 123 4567)");
+
+const optHours = z
+  .string()
+  .trim()
+  .max(120, "Máximo 120 caracteres")
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null));
+
+export const BrandingSettingSchema = z.object({
+  support_email: optEmail,
+  support_whatsapp: optWhatsapp,
+  support_hours: optHours,
+});
+
+export const BillingSettingSchema = z.object({
+  pago_movil_enabled: bool,
+  pago_movil_bank: optText(80),
+  pago_movil_phone: optText(30),
+  pago_movil_id: optText(30),
+  zelle_enabled: bool,
+  zelle_email: optEmail,
+  zelle_holder: optText(80),
+  binance_enabled: bool,
+  binance_id: optText(120),
+  binance_network: optText(80),
+  extra_pack_messages: int(50, 100_000, "los mensajes del paquete extra"),
+  extra_pack_price_usd: z
+    .string()
+    .trim()
+    .min(1, "Ingresa el precio del paquete extra")
+    .transform((v) => Number(v.replace(",", ".")))
+    .refine((v) => Number.isFinite(v) && v >= 1 && v <= 10_000, "El precio debe estar entre $1 y $10.000")
+    .transform((v) => Math.round(v * 100) / 100),
+  instructions: optText(500),
+});
+
+const optRate = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? Number(v.replace(",", ".")) : null))
+  .refine((v) => v === null || (Number.isFinite(v) && v > 0 && v <= 1_000_000), "Ingresa una tasa válida mayor a 0")
+  .transform((v) => (v === null ? null : Number(v.toFixed(4))));
+
+export const ExchangeRateSettingSchema = z.object({
+  use_manual: bool,
+  manual_rate: optRate,
+  source: z
+    .string()
+    .trim()
+    .url("Usa una URL válida (https://...)")
+    .max(200)
+    .optional()
+    .default("https://ve.dolarapi.com/v1/dolares/oficial"),
+});
 
 export const SETTING_SCHEMAS = {
   ai: AiSettingSchema,
@@ -126,6 +204,8 @@ export const SETTING_SCHEMAS = {
   places: PlacesSettingSchema,
   email: EmailSettingSchema,
   branding: BrandingSettingSchema,
+  billing: BillingSettingSchema,
+  exchange_rate: ExchangeRateSettingSchema,
 } as const;
 
 export type AiSettings = {
@@ -137,12 +217,36 @@ export type AiSettings = {
   max_tool_iterations: number;
   timeout_ms: number;
   debounce_seconds: number;
+  routing_enabled: boolean;
+  voice_transcription_enabled: boolean;
 };
 export type MetaSettings = { app_id: string | null; es_config_id: string | null; graph_version: string; manual_connection_enabled: boolean };
 export type SignupSettings = { enabled: boolean; require_email_confirmation: boolean; trial_plan: string; trial_days: number };
 export type PlacesSettings = { enabled: boolean };
 export type EmailSettings = { from_name: string; from_email: string | null };
-export type BrandingSettings = { support_email: string | null };
+export type BrandingSettings = { support_email: string | null; support_whatsapp?: string | null; support_hours?: string | null };
+export type BillingSettings = {
+  pago_movil_enabled: boolean;
+  pago_movil_bank: string | null;
+  pago_movil_phone: string | null;
+  pago_movil_id: string | null;
+  zelle_enabled: boolean;
+  zelle_email: string | null;
+  zelle_holder: string | null;
+  binance_enabled: boolean;
+  binance_id: string | null;
+  binance_network: string | null;
+  extra_pack_messages: number;
+  extra_pack_price_usd: number;
+  instructions: string | null;
+};
+export type ExchangeRateSettings = {
+  bcv_rate: number | null;
+  manual_rate: number | null;
+  use_manual: boolean;
+  source: string;
+  updated_at: string | null;
+};
 export type PlatformSettings = {
   ai: AiSettings;
   meta: MetaSettings;
@@ -150,15 +254,50 @@ export type PlatformSettings = {
   places: PlacesSettings;
   email: EmailSettings;
   branding: BrandingSettings;
+  billing: BillingSettings;
+  exchange_rate: ExchangeRateSettings;
 };
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
-  ai: { enabled: true, provider: "fake", agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5", effort: "low", max_tool_iterations: 6, timeout_ms: 45000, debounce_seconds: 4 },
+  ai: {
+    enabled: true,
+    provider: "fake",
+    agent_model: "claude-opus-5-5",
+    cheap_model: "claude-haiku-5-5",
+    effort: "low",
+    max_tool_iterations: 6,
+    timeout_ms: 45000,
+    debounce_seconds: 4,
+    routing_enabled: false,
+    voice_transcription_enabled: true,
+  },
   meta: { app_id: null, es_config_id: null, graph_version: "v24.0", manual_connection_enabled: true },
   signup: { enabled: true, require_email_confirmation: false, trial_plan: "negocio", trial_days: 14 },
   places: { enabled: true },
   email: { from_name: "Teo", from_email: null },
-  branding: { support_email: null },
+  branding: { support_email: null, support_whatsapp: null, support_hours: null },
+  billing: {
+    pago_movil_enabled: true,
+    pago_movil_bank: null,
+    pago_movil_phone: null,
+    pago_movil_id: null,
+    zelle_enabled: false,
+    zelle_email: null,
+    zelle_holder: null,
+    binance_enabled: false,
+    binance_id: null,
+    binance_network: "Binance Pay / USDT (TRC20)",
+    extra_pack_messages: 500,
+    extra_pack_price_usd: 9,
+    instructions: null,
+  },
+  exchange_rate: {
+    bcv_rate: null,
+    manual_rate: null,
+    use_manual: false,
+    source: "https://ve.dolarapi.com/v1/dolares/oficial",
+    updated_at: null,
+  },
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -167,6 +306,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
 export const SECRET_NAMES = [
   "anthropic_api_key",
   "openai_api_key",
+  "gemini_api_key",
   "google_places_api_key",
   "meta_app_secret",
   "whatsapp_verify_token",
@@ -180,6 +320,7 @@ export type SecretMeta = { last4: string | null; updated_at: string; updated_by:
 const SECRET_FORMATS: Partial<Record<SecretName, { re: RegExp; hint: string }>> = {
   anthropic_api_key: { re: /^sk-ant-[\w-]{20,}$/, hint: "La API key de Anthropic empieza con sk-ant-" },
   openai_api_key: { re: /^sk-(?!ant-)[\w-]{20,}$/, hint: "La API key de OpenAI empieza con sk- (por ejemplo sk-proj-)" },
+  gemini_api_key: { re: /^AIza[\w-]{30,}$/, hint: "La API key de Gemini empieza con AIza" },
   google_places_api_key: { re: /^AIza[\w-]{30,}$/, hint: "La API key de Google empieza con AIza" },
   meta_app_secret: { re: /^[a-f0-9]{32}$/i, hint: "El App Secret de Meta tiene 32 caracteres (letras a-f y números)" },
   resend_api_key: { re: /^re_[\w-]{10,}$/, hint: "La API key de Resend empieza con re_" },
@@ -278,8 +419,8 @@ const optDate = z
   .optional()
   .transform((v) => (v ? v : null))
   .refine((v) => v == null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Fecha inválida")
-  // Fin del día en Ecuador (UTC-5, sin horario de verano)
-  .transform((v) => (v ? `${v}T23:59:59-05:00` : null));
+  // Fin del día en Venezuela (UTC-4, sin horario de verano)
+  .transform((v) => (v ? `${v}T23:59:59-04:00` : null));
 
 export const SubscriptionSchema = z
   .object({
@@ -291,10 +432,10 @@ export const SubscriptionSchema = z
   })
   .refine((v) => v.status !== "trial" || v.trial_ends_at != null, { message: "Indica hasta cuándo dura la prueba", path: ["trial_ends_at"] });
 
-/** ISO → "YYYY-MM-DD" en hora de Ecuador (para inputs type=date). */
-export function toDateInput(iso: string | null | undefined): string {
+/** ISO → "YYYY-MM-DD" en la zona horaria indicada (por defecto America/Caracas, para inputs type=date). */
+export function toDateInput(iso: string | null | undefined, timeZone = "America/Caracas"): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 }
 
 // ─────────────────────────────────────────────────────────────

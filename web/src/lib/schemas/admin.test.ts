@@ -17,13 +17,22 @@ const ai = { enabled: "on", provider: "fake", agent_model: "claude-opus-5-5", ch
 
 describe("ajustes", () => {
   it("IA: convierte segundos a ms y valida rangos", () => {
-    const r = AiSettingSchema.parse(ai);
-    expect(r).toMatchObject({ enabled: true, provider: "fake", timeout_ms: 45000, max_tool_iterations: 6, debounce_seconds: 4 });
+    const r = AiSettingSchema.parse({ ...ai, routing_enabled: "on", voice_transcription_enabled: "on" });
+    expect(r).toMatchObject({
+      enabled: true,
+      provider: "fake",
+      timeout_ms: 45000,
+      max_tool_iterations: 6,
+      debounce_seconds: 4,
+      routing_enabled: true,
+      voice_transcription_enabled: true,
+    });
     expect(r).not.toHaveProperty("timeout_s");
     expect(AiSettingSchema.parse({ ...ai, enabled: undefined }).enabled).toBe(false);
+    expect(AiSettingSchema.parse({ ...ai }).routing_enabled).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, max_tool_iterations: "50" }).success).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, max_tool_iterations: "2.5" }).success).toBe(false);
-    expect(AiSettingSchema.safeParse({ ...ai, provider: "gemini" }).success).toBe(false);
+    expect(AiSettingSchema.safeParse({ ...ai, provider: "otro" }).success).toBe(false);
     expect(AiSettingSchema.safeParse({ ...ai, agent_model: "mi modelo" }).success).toBe(false);
   });
 
@@ -46,8 +55,24 @@ describe("ajustes", () => {
       trial_days: 0,
     });
     expect(SignupSettingSchema.safeParse({ trial_plan: "negocio", trial_days: "200" }).success).toBe(false);
-    expect(BrandingSettingSchema.parse({ support_email: " Hola@Teo.EC " })).toEqual({ support_email: "hola@teo.ec" });
+    expect(BrandingSettingSchema.parse({ support_email: " Hola@Teo.EC " })).toEqual({
+      support_email: "hola@teo.ec",
+      support_whatsapp: null,
+      support_hours: null,
+    });
+    expect(
+      BrandingSettingSchema.parse({
+        support_email: "soporte@soyteo.app",
+        support_whatsapp: "+593 99 123 4567",
+        support_hours: "L-V 09:00-18:00",
+      }),
+    ).toEqual({
+      support_email: "soporte@soyteo.app",
+      support_whatsapp: "+593 99 123 4567",
+      support_hours: "L-V 09:00-18:00",
+    });
     expect(BrandingSettingSchema.safeParse({ support_email: "nope" }).success).toBe(false);
+    expect(BrandingSettingSchema.safeParse({ support_whatsapp: "123" }).success).toBe(false);
   });
 
   it("secretos: mínimo 8 caracteres y nombre conocido", () => {
@@ -56,10 +81,15 @@ describe("ajustes", () => {
     expect(SecretValueSchema.safeParse({ name: "otro", value: "123456789" }).success).toBe(false);
   });
 
-  it("IA: al pasar a OpenAI con modelos de Claude usa gpt-6.1-terra / gpt-6-luna (y al revés)", () => {
+  it("IA: al cambiar de proveedor sin tocar los modelos aplica los predeterminados (OpenAI, Gemini y Anthropic)", () => {
     expect(AiSettingSchema.parse({ ...ai, provider: "openai" })).toMatchObject({ agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" });
     expect(AiSettingSchema.parse({ ...ai, provider: "openai", agent_model: "gpt-5.1", cheap_model: "gpt-5-nano" })).toMatchObject({ agent_model: "gpt-5.1", cheap_model: "gpt-5-nano" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "gemini" })).toMatchObject({ agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "gemini", agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" })).toMatchObject({ agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "gemini", agent_model: "gemini-2.5-pro", cheap_model: "gemini-2.5-flash" })).toMatchObject({ agent_model: "gemini-2.5-pro", cheap_model: "gemini-2.5-flash" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "openai", agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" })).toMatchObject({ agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" });
     expect(AiSettingSchema.parse({ ...ai, provider: "anthropic", agent_model: "gpt-5", cheap_model: "gpt-5-mini" })).toMatchObject({ agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" });
+    expect(AiSettingSchema.parse({ ...ai, provider: "anthropic", agent_model: "gemini-2.5-flash", cheap_model: "gemini-2.5-flash-lite" })).toMatchObject({ agent_model: "claude-opus-5-5", cheap_model: "claude-haiku-5-5" });
     expect(AiSettingSchema.parse({ ...ai, provider: "fake" })).toMatchObject({ agent_model: "claude-opus-5-5" });
   });
 
@@ -71,6 +101,8 @@ describe("ajustes", () => {
     expect(SecretValueSchema.safeParse({ name: "supabase_management_token", value: sbp }).success).toBe(true);
     expect(SecretValueSchema.safeParse({ name: "anthropic_api_key", value: "sk-ant-api03-" + "x".repeat(40) }).success).toBe(true);
     expect(SecretValueSchema.safeParse({ name: "google_places_api_key", value: "AIza" + "B".repeat(35) }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "gemini_api_key", value: "AIza" + "G".repeat(35) }).success).toBe(true);
+    expect(SecretValueSchema.safeParse({ name: "gemini_api_key", value: "sk-proj-" + "Ab1_".repeat(10) }).success).toBe(false);
     expect(SecretValueSchema.safeParse({ name: "meta_app_secret", value: "0123456789abcdef0123456789abcdef" }).success).toBe(true);
     expect(SecretValueSchema.safeParse({ name: "meta_app_secret", value: sbp }).success).toBe(false);
     expect(SecretValueSchema.safeParse({ name: "openai_api_key", value: "sk-proj-" + "Ab1_".repeat(10) }).success).toBe(true);
@@ -115,15 +147,15 @@ describe("planes", () => {
 
 describe("comercios y equipo", () => {
   const id = "6f1c1d1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f";
-  it("suscripción: fechas al fin del día en Ecuador y prueba con fecha", () => {
+  it("suscripción: fechas al fin del día en Venezuela y prueba con fecha", () => {
     const r = SubscriptionSchema.parse({ orgId: id, plan: "pro", status: "trial", trial_ends_at: "2026-12-31", period_end: "" });
-    expect(r.trial_ends_at).toBe("2026-12-31T23:59:59-05:00");
+    expect(r.trial_ends_at).toBe("2026-12-31T23:59:59-04:00");
     expect(r.period_end).toBeNull();
     expect(SubscriptionSchema.safeParse({ orgId: id, plan: "pro", status: "trial" }).success).toBe(false);
     expect(SubscriptionSchema.safeParse({ orgId: id, plan: "pro", status: "active" }).success).toBe(true);
   });
 
-  it("toDateInput usa la zona de Ecuador", () => {
+  it("toDateInput usa la zona de Venezuela (America/Caracas)", () => {
     expect(toDateInput("2027-01-01T03:00:00Z")).toBe("2026-12-31");
     expect(toDateInput(null)).toBe("");
   });

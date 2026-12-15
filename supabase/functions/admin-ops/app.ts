@@ -3,6 +3,7 @@
 //
 //   POST /admin-ops/test/anthropic       → { ok, detail, latency_ms }  llamada mínima con ai.cheap_model
 //   POST /admin-ops/test/openai          → { ok, detail, latency_ms }  GET /models: key válida y modelos del agente disponibles
+//   POST /admin-ops/test/gemini          → { ok, detail, latency_ms }  GET /models (API OpenAI-compatible de Gemini)
 //   POST /admin-ops/test/google-places   → { ok, detail, latency_ms }  búsqueda de prueba
 //   POST /admin-ops/test/meta            → { ok, detail, latency_ms }  valida meta.app_id + meta_app_secret
 //   POST /admin-ops/test/resend          → { ok, detail, latency_ms }  GET /domains
@@ -19,7 +20,13 @@ import { Hono } from "@hono/hono";
 import { cors } from "@hono/hono/cors";
 import { z } from "zod";
 import { ConfigStore, projectRef, type RpcClient, type SecretName } from "../_shared/config.ts";
-import { DEFAULT_OPENAI_AGENT_MODEL, DEFAULT_OPENAI_CHEAP_MODEL } from "../_shared/llm/openai.ts";
+import {
+  DEFAULT_GEMINI_AGENT_MODEL,
+  DEFAULT_GEMINI_CHEAP_MODEL,
+  DEFAULT_OPENAI_AGENT_MODEL,
+  DEFAULT_OPENAI_CHEAP_MODEL,
+  GEMINI_OPENAI_BASE_URL,
+} from "../_shared/llm/openai.ts";
 import { modelFamily } from "../_shared/llm/provider.ts";
 import { AUTH_TEMPLATES, authTemplatePatch } from "../_shared/email/auth-templates.ts";
 import { graphBase } from "../_shared/whatsapp/constants.ts";
@@ -169,6 +176,31 @@ export function createAdminOpsApp(deps: AdminOpsDeps) {
     return c.json(r);
   });
 
+  // Gemini: valida la key y los modelos en el endpoint compatible de OpenAI (GET /models, sin costo).
+  app.post("/test/gemini", async (c) => {
+    const r = await runTest(c.get("udb"), "gemini", async () => {
+      const key = await secret("gemini_api_key");
+      if (!key) return { ok: false, detail: "Falta la API key de Gemini" };
+      const ai = (await config()).ai;
+      const agentModel = modelFamily(ai.agentModel) === "gemini" ? ai.agentModel : DEFAULT_GEMINI_AGENT_MODEL;
+      const cheapModel = modelFamily(ai.cheapModel) === "gemini" ? ai.cheapModel : DEFAULT_GEMINI_CHEAP_MODEL;
+      const res = await f(`${GEMINI_OPENAI_BASE_URL}/models`, {
+        headers: { authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      const body = await readJson(res);
+      if (!res.ok) return { ok: false, detail: scrub(`Gemini respondió ${res.status}: ${errMessage(body, res.status)}`, key) };
+      const ids = new Set(((body.data ?? []) as { id?: string }[]).map((m) => String(m.id ?? "").replace(/^models\//, "")));
+      const missing = [agentModel, cheapModel].filter((m) => !ids.has(m));
+      if (missing.length) {
+        const gem = [...ids].filter((id) => /^gemini-/i.test(id)).sort().reverse().slice(0, 6);
+        return { ok: false, detail: `La key funciona, pero tu cuenta no tiene ${missing.join(" ni ")}. Disponibles: ${gem.join(", ") || "ninguno"}` };
+      }
+      return { ok: true, detail: `Conexión correcta. Modelos disponibles: ${agentModel} (agente) y ${cheapModel} (económico)` };
+    });
+    return c.json(r);
+  });
+
   app.post("/test/google-places", async (c) => {
     const r = await runTest(c.get("udb"), "google_places", async () => {
       const key = await secret("google_places_api_key");
@@ -176,7 +208,7 @@ export function createAdminOpsApp(deps: AdminOpsDeps) {
       const res = await f("https://places.googleapis.com/v1/places:searchText", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "places.id" },
-        body: JSON.stringify({ textQuery: "Malecón 2000 Guayaquil", languageCode: "es", regionCode: "EC", pageSize: 1 }),
+        body: JSON.stringify({ textQuery: "Plaza Bolívar Caracas", languageCode: "es", regionCode: "VE", pageSize: 1 }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       const body = await readJson(res);

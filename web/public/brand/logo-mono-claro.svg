@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-label="Teo — Monocromo claro">
+  <title>Teo — Monocromo claro</title>
+  <g transform="translate(4, 2) scale(0.92)">
+  <!-- Collar -->
+  <path d="M62 232 C76 213 101 205 128 205 C155 205 180 213 194 232 C180 245 156 251 128 251 C100 251 76 245 62 232 Z" fill="#FFFFFF"/>
+  <!-- Headphone band -->
+  <path d="M27 132 C22 72 64 26 125 26 C142 26 157 30 170 36 C154 45 140 50 125 50 C80 50 50 84 53 130 Z" fill="#FFFFFF"/>
+  <path d="M46 122 C44 76 76 42 126 42" fill="none" stroke="#0B1F3A" stroke-width="4" stroke-linecap="round"/>
+  <!-- Head & pompadour hair -->
+  <path d="M48 134 C46 78 86 42 136 42 C152 24 176 11 198 15 C220 19 233 42 225 68 C221 80 214 89 208 94 C224 103 230 122 222 142 C224 172 211 199 186 213 C169 223 149 228 128 228 C102 228 78 219 62 203 C51 186 46 161 48 134 Z" fill="#FFFFFF"/>
+  
+  <path d="M88 214 Q128 228 168 214" fill="none" stroke="#0B1F3A" stroke-width="5" stroke-linecap="round"/>
+  <!-- Right earcup (far side) -->
+  <ellipse cx="221" cy="156" rx="22" ry="34" fill="#FFFFFF"/>
+  <rect x="217" y="138" width="11" height="36" rx="5.5" fill="#0B1F3A"/>
+  <!-- Face -->
+  <path d="M80 122 C86 105 94 94 102 90 C118 99 135 103 152 102 C169 101 182 95 193 89 C203 102 211 122 211 146 C211 184 189 207 148 211 C111 214 85 203 77 182 C72 162 73 140 80 122 Z" fill="#0B1F3A"/>
+  
+  <!-- Winking left eye -->
+  <path d="M101 139 C109 124 129 124 137 139" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+  <!-- Open right eye -->
+  <rect x="166" y="114" width="19" height="34" rx="9.5" fill="#FFFFFF"/>
+  <!-- Smiling mouth -->
+  <path d="M126 161 Q150 165 174 161 C172 183 161 196 149 196 C136 196 127 183 126 161 Z" fill="#FFFFFF"/>
+  <!-- Left earcup (near side) -->
+  <ellipse cx="48" cy="159" rx="34" ry="44" fill="#FFFFFF"/>
+  
+  <rect x="38" y="137" width="15" height="44" rx="7.5" fill="#0B1F3A"/>
+  
+
+  </g>
+  <!-- Wordmark 'Teo' (pure vector paths, italic rounded geometric) -->
+  <g transform="translate(262, 54)">
+    <!-- Letter T: green left-wing tip + main stem/right crossbar -->
+    <path d="M24 12 H78 C64 14 55 24 46 37 C38 47 29 51 18 51 H18 C7 51 0 43 0 31.5 C0 20 10 12 24 12 Z" fill="#FFFFFF"/>
+    <path d="M78 12 H112 C124 12 132 20 132 31.5 C132 43 123 51 110 51 H84 L68 136 C65 148 56 155 44 155 C32 155 25 147 28 135 L44 51 H18 C29 51 38 47 46 37 C55 24 64 14 78 12 Z" fill="#FFFFFF"/>
+
+    <!-- Letter e (bold rounded geometric) -->
+    <path fill-rule="evenodd" d="
+      M189 48
+      C221 48 242 69 240 99
+      C239 108 233 114 224 114
+      H160
+      C163 127 174 134 191 134
+      C202 134 211 131 219 126
+      C226 122 234 124 237 131
+      C240 138 237 146 229 151
+      C217 158 203 161 187 161
+      C149 161 126 138 129 103
+      C132 69 156 48 189 48 Z
+      M188 73
+      C174 73 164 81 161 93
+      H210
+      C210 81 201 73 188 73 Z
+    " fill="#FFFFFF"/>
+
+    <!-- Letter o (bold rounded geometric) -->
+    <path fill-rule="evenodd" d="
+      M314 48
+      C348 48 370 71 367 104
+      C364 138 338 161 304 161
+      C270 161 248 138 251 104
+      C254 71 280 48 314 48 Z
+      M311 76
+      C294 76 283 88 281 104
+      C279 121 289 133 306 133
+      C323 133 335 121 337 104
+      C339 88 328 76 311 76 Z
+    " fill="#FFFFFF"/>
+  </g>
+
+
+</svg>

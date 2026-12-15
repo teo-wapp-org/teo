@@ -1,21 +1,32 @@
 import type { Metadata } from "next";
+import { getPublicConfig } from "@/lib/data/public-config";
+import { CURRENT_TERMS_UPDATED_LABEL, CURRENT_TERMS_VERSION } from "@/lib/legal";
+import { DEFAULT_SUPPORT_EMAIL } from "@/lib/support";
 import { LegalPage } from "../legal-page";
 
 export const metadata: Metadata = { title: "Términos de servicio" };
 
-export default function TerminosPage() {
+export default async function TerminosPage() {
+  const pub = await getPublicConfig();
+  const supportEmail = pub.support_email ?? DEFAULT_SUPPORT_EMAIL;
+
   return (
-    <LegalPage title="Términos de servicio" updated="20 de noviembre de 2026">
+    <LegalPage title="Términos de servicio" updated={`${CURRENT_TERMS_UPDATED_LABEL} (versión ${CURRENT_TERMS_VERSION})`}>
       <p>Al crear una cuenta en Teo aceptas estos términos. Si no estás de acuerdo, no uses el servicio.</p>
       <h2>1. El servicio</h2>
       <p>
-        Teo es una plataforma que permite a comercios atender su WhatsApp con un asistente de inteligencia artificial,
+        Teo es una plataforma que permite a comercios privados atender su WhatsApp con un asistente de inteligencia artificial,
         gestionar clientes por estado y responder desde un panel web.
       </p>
-      <h2>2. Cuentas</h2>
+      <h2>2. Cuentas y restricciones de uso (cumplimiento OFAC)</h2>
       <ul>
         <li>Debes proporcionar información veraz y mantener segura tu contraseña.</li>
         <li>Eres responsable de las acciones de los usuarios que invites a tu comercio.</li>
+        <li>
+          Teo presta servicios exclusivamente a comercios privados. No se admite el registro ni el uso de la plataforma por parte
+          de entidades gubernamentales, organismos públicos, empresas estatales ni personas o entidades incluidas en listas de
+          sanciones internacionales (incluyendo la lista SDN de OFAC). El incumplimiento conlleva la suspensión inmediata de la cuenta.
+        </li>
       </ul>
       <h2>3. Uso de WhatsApp</h2>
       <ul>
@@ -50,7 +61,7 @@ export default function TerminosPage() {
       <h2>9. Ley aplicable</h2>
       <p>Estos términos se rigen por las leyes de la República del Ecuador.</p>
       <h2>10. Contacto</h2>
-      <p><a className="underline" href="mailto:teowapp@gmail.com">teowapp@gmail.com</a></p>
+      <p><a className="underline" href={`mailto:${supportEmail}`}>{supportEmail}</a></p>
     </LegalPage>
   );
 }

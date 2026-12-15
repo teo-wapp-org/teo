@@ -35,7 +35,7 @@ type SimState = {
   messages: SimMessage[];
 };
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit", timeZone: "America/Guayaquil" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Caracas" });
 
 function notices(s: SimState | null): { tone: "info" | "warn"; text: string }[] {
   if (!s) return [];

@@ -16,7 +16,7 @@ export type OrgContext = {
   settings: {
     enabled: boolean; mode: "piloto" | "copiloto"; display_name: string; greeting: string | null;
     out_of_hours_message: string | null; escalation_keywords: string[]; escalation_amount_usd: number | null;
-    extra_instructions: string | null;
+    extra_instructions: string | null; app_echo_resume_hours: number | null;
   };
   stores: { id: string; name: string; address: string | null; city: string | null; phone: string | null; hours: Hours; delivery_available: boolean; delivery_notes: string | null }[];
   paymentMethods: { id: string; type: string; label: string; details: Record<string, unknown>; instructions: string | null }[];
@@ -35,7 +35,7 @@ export async function loadOrgContext(db: SupabaseClient, orgId: string): Promise
   const [org, profile, settings, stores, pms, cats, count] = await Promise.all([
     db.from("organizations").select("id, name, rubro, status, timezone, currency").eq("id", orgId).single(),
     db.from("business_profiles").select("description, tone, use_usted, use_emojis, policies, faqs, website, instagram, phone").eq("org_id", orgId).maybeSingle(),
-    db.from("agent_settings").select("enabled, mode, display_name, greeting, out_of_hours_message, escalation_keywords, escalation_amount_usd, extra_instructions").eq("org_id", orgId).maybeSingle(),
+    db.from("agent_settings").select("enabled, mode, display_name, greeting, out_of_hours_message, escalation_keywords, escalation_amount_usd, extra_instructions, app_echo_resume_hours").eq("org_id", orgId).maybeSingle(),
     db.from("stores").select("id, name, address, city, phone, hours, delivery_available, delivery_notes").eq("org_id", orgId).eq("active", true).order("name"),
     db.from("payment_methods").select("id, type, label, details, instructions").eq("org_id", orgId).eq("active", true).order("sort_order"),
     db.from("product_categories").select("id, name").eq("org_id", orgId).order("sort_order"),
@@ -57,7 +57,7 @@ export async function loadOrgContext(db: SupabaseClient, orgId: string): Promise
     }) as OrgContext["profile"],
     settings: (settings.data ?? {
       enabled: true, mode: "piloto", display_name: "Teo", greeting: null, out_of_hours_message: null,
-      escalation_keywords: [], escalation_amount_usd: null, extra_instructions: null,
+      escalation_keywords: [], escalation_amount_usd: null, extra_instructions: null, app_echo_resume_hours: 4,
     }) as OrgContext["settings"],
     stores: must(stores, "stores") ?? [],
     paymentMethods: must(pms, "payment_methods") ?? [],
@@ -102,9 +102,9 @@ export async function loadCaseState(db: SupabaseClient, orgId: string, caseId: s
   return { case: c, order };
 }
 
-/** Uso del período vs cupo del plan (FICHA §17.1). */
+/** Uso del período vs cupo del plan (FICHA §17.1). Si la suscripción está en past_due, pasa a copiloto. */
 export async function quotaStatus(db: SupabaseClient, orgId: string): Promise<{ used: number; limit: number; exhausted: boolean }> {
-  const { data: sub } = await db.from("subscriptions").select("plan_id, current_period_start, plan:plans(teo_messages_month)").eq("org_id", orgId).maybeSingle();
+  const { data: sub } = await db.from("subscriptions").select("plan_id, status, current_period_start, plan:plans(teo_messages_month)").eq("org_id", orgId).maybeSingle();
   const planLimit = Number((sub?.plan as unknown as { teo_messages_month?: number } | null)?.teo_messages_month ?? 100); // sin suscripción: cupo Gratis
   // mismo período que increment_teo_usage: día de inicio de la suscripción o inicio de mes
   const period = sub?.current_period_start
@@ -113,5 +113,6 @@ export async function quotaStatus(db: SupabaseClient, orgId: string): Promise<{ 
   const { data: usage } = await db.from("usage_counters").select("teo_messages, extra_messages").eq("org_id", orgId).eq("period_start", period).maybeSingle();
   const used = Number(usage?.teo_messages ?? 0);
   const limit = planLimit + Number(usage?.extra_messages ?? 0);
-  return { used, limit, exhausted: used >= limit };
+  const pastDue = sub?.status === "past_due" || sub?.status === "canceled";
+  return { used, limit, exhausted: pastDue || used >= limit };
 }

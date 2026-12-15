@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { computeKpis, dailySeries, median, parseRange, reached, type MetricCase } from "./metricas";
+import {
+  aggregateTopProducts,
+  buildMetricsCsv,
+  computeKpis,
+  computeSalesFunnel,
+  dailySeries,
+  hourlyHistogram,
+  median,
+  parseRange,
+  reached,
+  type MetricCase,
+} from "./metricas";
 
 const c = (id: string, p: Partial<MetricCase>): MetricCase => ({ id, type: "venta", status: "nuevo", opened_at: "2026-11-19T15:00:00Z", closed_at: null, ...p });
 
@@ -56,5 +67,63 @@ describe("KPIs", () => {
     expect(parseRange("7")).toBe(7);
     expect(parseRange("15")).toBe(30);
     expect(parseRange(undefined)).toBe(30);
+  });
+
+  it("analítica avanzada: embudo de ventas, horas pico, top productos y CSV seguro (#103)", () => {
+    const cases: MetricCase[] = [
+      c("1", { status: "confirmado" }),
+      c("2", { status: "esperando_pago" }),
+      c("3", { status: "cotizacion" }),
+      c("4", { status: "en_conversacion" }),
+      c("5", { type: "consulta", status: "resuelto" }),
+    ];
+    const funnel = computeSalesFunnel(cases, []);
+    expect(funnel.map((s) => [s.id, s.count, s.pct])).toEqual([
+      ["venta", 4, 100],
+      ["cotizacion", 3, 75],
+      ["esperando_pago", 2, 50],
+      ["confirmado", 1, 25],
+    ]);
+
+    const hist = hourlyHistogram(
+      ["2026-12-15T14:10:00Z", "2026-12-15T14:45:00Z", "2026-12-15T20:05:00Z"],
+      "America/Caracas",
+    );
+    expect(hist.buckets).toHaveLength(24);
+    expect(hist.peakHour).toEqual({ hour: 10, label: "10h", count: 2 });
+
+    const top = aggregateTopProducts([
+      { name: "Café Latte", quantity: 2, unit_price: 4.5 },
+      { name: "café latte", quantity: 1, unit_price: 4.5 },
+      { name: "Croissant", quantity: 3, unit_price: 3 },
+    ]);
+    expect(top).toEqual([
+      { name: "Café Latte", units: 3, revenueUsd: 13.5 },
+      { name: "Croissant", units: 3, revenueUsd: 9 },
+    ]);
+
+    const k = computeKpis({
+      conversaciones: 10,
+      cases,
+      events: [],
+      humanCaseIds: new Set(),
+      payments: [{ order_id: "o1", status: "confirmado", created_at: "2026-12-15T10:00:00Z", reviewed_at: "2026-12-15T10:30:00Z", total: 22.5 }],
+      suggestions: [],
+      teoMensajes: 15,
+      teoCupo: 500,
+    });
+    const csv = buildMetricsCsv({
+      orgName: "=FormulaMaliciosa",
+      days: 30,
+      kpis: k,
+      ticketPromedio: 22.5,
+      funnel,
+      casosPorDia: [{ day: "2026-12-15", value: 5 }],
+      ventasPorDia: [{ day: "2026-12-15", value: 22.5 }],
+      topProductos: top,
+    });
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("'=FormulaMaliciosa");
+    expect(csv).toContain("Café Latte,3,13.50");
   });
 });

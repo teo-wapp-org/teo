@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Teo — Isotipo">
+  <title>Teo — Isotipo</title>
+  <!-- Collar -->
+  <path d="M62 232 C76 213 101 205 128 205 C155 205 180 213 194 232 C180 245 156 251 128 251 C100 251 76 245 62 232 Z" fill="#00D97E"/>
+  <!-- Headphone band -->
+  <path d="M27 132 C22 72 64 26 125 26 C142 26 157 30 170 36 C154 45 140 50 125 50 C80 50 50 84 53 130 Z" fill="#00D97E"/>
+  
+  <!-- Head & pompadour hair -->
+  <path d="M48 134 C46 78 86 42 136 42 C152 24 176 11 198 15 C220 19 233 42 225 68 C221 80 214 89 208 94 C224 103 230 122 222 142 C224 172 211 199 186 213 C169 223 149 228 128 228 C102 228 78 219 62 203 C51 186 46 161 48 134 Z" fill="#0B1F3A"/>
+  <path d="M148 48 C164 32 183 22 199 24 C211 26 218 39 213 56 C209 67 201 76 193 80 C180 68 164 56 148 48 Z" fill="#163560" opacity="0.65"/>
+  
+  <!-- Right earcup (far side) -->
+  <ellipse cx="221" cy="156" rx="22" ry="34" fill="#0B1F3A"/>
+  <rect x="217" y="138" width="11" height="36" rx="5.5" fill="#00D97E"/>
+  <!-- Face -->
+  <path d="M80 122 C86 105 94 94 102 90 C118 99 135 103 152 102 C169 101 182 95 193 89 C203 102 211 122 211 146 C211 184 189 207 148 211 C111 214 85 203 77 182 C72 162 73 140 80 122 Z" fill="#FFFFFF"/>
+  <path d="M84 177 C96 197 122 204 150 201 C182 198 202 181 206 155 C208 184 187 207 148 211 C112 214 87 203 78 183 Z" fill="#EAF0F8"/>
+  <!-- Winking left eye -->
+  <path d="M101 139 C109 124 129 124 137 139" fill="none" stroke="#0B1F3A" stroke-width="11" stroke-linecap="round"/>
+  <!-- Open right eye -->
+  <rect x="166" y="114" width="19" height="34" rx="9.5" fill="#0B1F3A"/>
+  <!-- Smiling mouth -->
+  <path d="M126 161 Q150 165 174 161 C172 183 161 196 149 196 C136 196 127 183 126 161 Z" fill="#0B1F3A"/>
+  <!-- Left earcup (near side) -->
+  <ellipse cx="48" cy="159" rx="34" ry="44" fill="#0B1F3A"/>
+  <ellipse cx="47" cy="159" rx="25" ry="34" fill="#132E54"/>
+  <rect x="38" y="137" width="15" height="44" rx="7.5" fill="#00D97E"/>
+  <rect x="42" y="142" width="5" height="34" rx="2.5" fill="#38F2A2" opacity="0.65"/>
+
+</svg>

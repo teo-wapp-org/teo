@@ -9,6 +9,7 @@ import { getPlanLimits } from "@/lib/data/plan-limits";
 import { requireOrgEditor } from "@/lib/org-editor";
 import { createClient } from "@/lib/supabase/server";
 import { AgentSchema, BusinessSchema, InviteSchema, PaymentMethodSchema, paymentDetails, ROLES } from "@/lib/schemas/contexto";
+import { OrgExchangeRateSchema } from "@/lib/exchange-rate";
 
 const GENERIC = "No pudimos guardar. Inténtalo de nuevo.";
 const Id = z.uuid();
@@ -110,6 +111,23 @@ export async function movePaymentMethod(slug: string, id: string, direction: "up
   if (results.some((r) => r.error)) return fail(GENERIC);
   revalidatePath(`/app/${ed.org.slug}`, "layout");
   return done("");
+}
+
+export async function saveOrgExchangeRate(_: ActionState, fd: FormData): Promise<ActionState> {
+  const ed = await requireOrgEditor(fd.get("slug"));
+  if (ed.error) return fail(ed.error);
+  const parsed = OrgExchangeRateSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return zodFail(parsed.error);
+  const { error } = await ed.supabase
+    .from("business_profiles")
+    .upsert({
+      org_id: ed.org.id,
+      exchange_rate_mode: parsed.data.exchange_rate_mode,
+      custom_exchange_rate: parsed.data.exchange_rate_mode === "custom" ? parsed.data.custom_exchange_rate : null,
+    });
+  if (error) return fail(GENERIC);
+  revalidatePath(`/app/${ed.org.slug}/configuracion/pagos`);
+  return done("Listo, actualizamos la tasa de cambio del comercio.");
 }
 
 // ─────────────────────────────────────────────────────────────

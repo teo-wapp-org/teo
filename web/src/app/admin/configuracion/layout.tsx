@@ -11,6 +11,8 @@ const TABS = [
   { href: `${BASE}/google`, label: "Google Places" },
   { href: `${BASE}/registro`, label: "Registro y acceso" },
   { href: `${BASE}/correo`, label: "Correo" },
+  { href: `${BASE}/cobros`, label: "Cobros" },
+  { href: `${BASE}/tasa`, label: "Tasa BCV" },
   { href: `${BASE}/marca`, label: "Marca y soporte" },
 ];
 

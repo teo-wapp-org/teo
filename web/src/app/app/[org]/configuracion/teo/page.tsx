@@ -26,6 +26,7 @@ export default async function TeoPage({ params }: PageProps<"/app/[org]/configur
         escalation_keywords: a?.escalation_keywords ?? [],
         escalation_amount_usd: a?.escalation_amount_usd != null ? String(a.escalation_amount_usd) : "",
         payment_expiry_hours: a?.payment_expiry_hours ?? 48,
+        app_echo_resume_hours: a?.app_echo_resume_hours != null ? String(a.app_echo_resume_hours) : "",
         extra_instructions: a?.extra_instructions ?? "",
       }}
     />

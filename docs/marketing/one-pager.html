@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Teo · One-Pager Comercial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0B1F3A;
+      --green: #00D97E;
+      --lilac: #D9D6FF;
+      --cloud: #F5F8FC;
+      --muted: #586679;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      color: var(--navy);
+      background: #E9EFF7;
+      line-height: 1.45;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    h1, h2, h3 { font-family: "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.02em; }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 16px auto;
+      background: #FFFFFF;
+      box-shadow: 0 12px 32px rgba(11, 31, 58, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .hero {
+      background: var(--navy);
+      color: #F5F8FC;
+      padding: 26px 32px 24px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 20px;
+      align-items: center;
+    }
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .logo-row img { height: 34px; width: auto; }
+    .pill {
+      display: inline-block;
+      background: rgba(0, 217, 126, 0.16);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero h1 { font-size: 28px; line-height: 1.08; margin-bottom: 10px; font-weight: 800; }
+    .hero h1 span { color: var(--green); }
+    .hero p { font-size: 12.5px; color: rgba(245, 248, 252, 0.85); }
+    .chat-box {
+      background: #0E2747;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 10.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .bubble-in {
+      align-self: flex-end;
+      background: #1F5C4B;
+      color: #FFFFFF;
+      padding: 6px 9px;
+      border-radius: 10px 10px 3px 10px;
+      max-width: 86%;
+    }
+    .bubble-out {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.11);
+      color: #F5F8FC;
+      padding: 6px 9px;
+      border-radius: 10px 10px 10px 3px;
+      max-width: 92%;
+    }
+    .status-chip {
+      align-self: flex-start;
+      background: #FFFFFF;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .content { padding: 22px 32px; display: flex; flex-direction: column; gap: 18px; flex: 1; }
+    .section-title { font-size: 15px; font-weight: 800; margin-bottom: 8px; color: var(--navy); }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .card {
+      background: var(--cloud);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .step-num {
+      display: inline-block;
+      background: var(--lilac);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+    .card h3 { font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+    .card p { font-size: 10.5px; color: var(--muted); }
+    .kanban-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .stage {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--lilac);
+      color: var(--navy);
+    }
+    .stage.win { background: var(--green); color: var(--navy); }
+    .plan {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      background: #FFFFFF;
+    }
+    .plan.featured { border: 2px solid var(--navy); background: var(--cloud); }
+    .plan-name { font-size: 12px; font-weight: 800; }
+    .plan-price { font-size: 18px; font-weight: 800; margin: 3px 0; }
+    .plan-price span { font-size: 10px; font-weight: 500; color: var(--muted); }
+    .plan p { font-size: 10px; color: var(--muted); }
+    .tag {
+      display: inline-block;
+      background: var(--navy);
+      color: var(--green);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .footer {
+      background: var(--navy);
+      color: #F5F8FC;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer h2 { font-size: 16px; font-weight: 800; }
+    .footer p { font-size: 11px; color: rgba(245, 248, 252, 0.8); margin-top: 2px; }
+    .cta-pill {
+      background: var(--green);
+      color: var(--navy);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    @page { size: A4; margin: 0; }
+    @media print {
+      body { background: #FFFFFF; }
+      .page { margin: 0; box-shadow: none; width: 210mm; min-height: 297mm; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div>
+        <div class="logo-row">
+          <img src="../../web/public/brand/logo-oscuro.svg" alt="Teo" />
+        </div>
+        <span class="pill">Asistente inteligente para ventas por WhatsApp</span>
+        <h1>Convierte tus conversaciones en <span>ventas</span>.</h1>
+        <p>
+          Teo atiende el WhatsApp de tu comercio 24/7, responde en segundos con tu catálogo real, arma el pedido y
+          organiza a tus clientes por estado. Tú solo confirmas el pago.
+        </p>
+      </div>
+      <div class="chat-box" aria-label="Ejemplo de conversación">
+        <div class="bubble-in">Hola! ¿Tienen torta de chocolate para hoy?</div>
+        <div class="bubble-out">¡Hola! Sí, entera $18 o porción $3,50. ¿Retiro en local o envío?</div>
+        <div class="bubble-in">Entera, envío a La Carolina</div>
+        <div class="bubble-out">Perfecto: $18 + envío $2,50 = <strong>$20,50</strong>. Te paso los datos para transferencia.</div>
+        <div class="status-chip">● Esperando pago · $20,50</div>
+      </div>
+    </header>
+
+    <section class="content">
+      <div>
+        <h2 class="section-title">Cómo funciona en 4 pasos</h2>
+        <div class="grid-4">
+          <div class="card">
+            <span class="step-num">Paso 1</span>
+            <h3>Carga tu negocio</h3>
+            <p>Productos, fotos, variantes, horarios y pagos. Importa desde Excel/CSV o Google.</p>
+          </div>
+          <div class="card">
+            <span class="step-num">Paso 2</span>
+            <h3>Prueba en el simulador</h3>
+            <p>Valida cómo responde Teo con tus propios productos antes de salir en vivo.</p>
+          </div>
+          <div class="card">
+            <span class="step-num">Paso 3</span>
+            <h3>Conecta WhatsApp</h3>
+            <p>API oficial de Meta con tu número actual. Puedes seguir usando tu teléfono.</p>
+          </div>
+          <div class="card">
+            <span class="step-num">Paso 4</span>
+            <h3>Confirma y cierra</h3>
+            <p>Revisas el comprobante en tu panel, confirmas y Teo avisa a tu cliente.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Tablero Kanban en vivo</h3>
+          <p>Cada chat avanza solo según la etapa de venta. Sabes al instante quién cotiza, quién debe pagar y quién requiere a tu equipo.</p>
+          <div class="kanban-bar">
+            <span class="stage">Nuevo</span>
+            <span class="stage">En conversación</span>
+            <span class="stage">Cotización</span>
+            <span class="stage">Esperando pago</span>
+            <span class="stage win">Venta cerrada</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Nunca inventa · Tú tienes el control</h3>
+          <p>Precios, stock y horarios salen únicamente de lo que tú cargas. Toma cualquier conversación en un clic o trabaja en modo copiloto con respuestas sugeridas por Teo.</p>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">Por qué los comercios eligen Teo</h2>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Atención 24/7 en segundos</h3>
+            <p>No pierdas clientes de noche, fines de semana ni en horas pico.</p>
+          </div>
+          <div class="card">
+            <h3>WhatsApp oficial y seguro</h3>
+            <p>Integración oficial con Meta Cloud API, datos aislados y cumplimiento LOPDP.</p>
+          </div>
+          <div class="card">
+            <h3>Pago justo por uso</h3>
+            <p>Solo cuentan las respuestas de Teo. Mensajes de clientes y tu equipo son gratis.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">Planes en USD (sin permanencia · 14 días gratis sin tarjeta)</h2>
+        <div class="grid-4">
+          <div class="plan">
+            <div class="plan-name">Gratis</div>
+            <div class="plan-price">$0 <span>/mes</span></div>
+            <p>Para probar en el simulador y dar tus primeros pasos.</p>
+          </div>
+          <div class="plan">
+            <div class="plan-name">Emprende</div>
+            <div class="plan-price">$19 <span>/mes</span></div>
+            <p>Catálogo completo, importación CSV/Excel y modo copiloto.</p>
+          </div>
+          <div class="plan featured">
+            <span class="tag">Más elegido</span>
+            <div class="plan-name">Negocio</div>
+            <div class="plan-price">$39 <span>/mes</span></div>
+            <p>Para comercios activos con equipo, métricas completas y volumen diario.</p>
+          </div>
+          <div class="plan">
+            <div class="plan-name">Pro</div>
+            <div class="plan-price">$99 <span>/mes</span></div>
+            <p>Alto volumen, métricas avanzadas y soporte dedicado.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>
+        <h2>¡Hola! Soy Teo. ¿Vendemos?</h2>
+        <p>Empieza hoy con 14 días gratis y acompañamiento de 30 minutos para dejar tu negocio listo. Hecho en Ecuador.</p>
+      </div>
+      <a class="cta-pill" href="https://soyteo.app/registro">soyteo.app/registro</a>
+    </footer>
+  </main>
+</body>
+</html>

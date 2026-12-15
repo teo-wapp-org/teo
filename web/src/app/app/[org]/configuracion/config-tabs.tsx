@@ -10,6 +10,7 @@ const TABS = [
   { path: "/teo", label: "Teo" },
   { path: "/equipo", label: "Equipo" },
   { path: "/whatsapp", label: "WhatsApp" },
+  { path: "/plan", label: "Mi plan" },
 ];
 
 /** Pestañas de Configuración como rutas hijas (cada pestaña tiene URL propia). */

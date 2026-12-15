@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CURRENT_TERMS_VERSION } from "@/lib/legal";
 import { createOrganization } from "./actions";
 
 const RUBROS = ["Comida y bebidas", "Ropa y accesorios", "Tecnología", "Belleza y cuidado personal", "Hogar", "Servicios", "Otro"];
@@ -30,6 +32,21 @@ export function OnboardingForm() {
           ))}
         </div>
       </fieldset>
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+        <input type="checkbox" name="ofac_terms" className="mt-0.5 size-4 shrink-0 accent-[var(--cta)]" required />
+        <span>
+          Acepto los{" "}
+          <Link href="/terminos" target="_blank" className="font-medium text-foreground underline">
+            Términos de servicio (v{CURRENT_TERMS_VERSION})
+          </Link>{" "}
+          y la{" "}
+          <Link href="/privacidad" target="_blank" className="font-medium text-foreground underline">
+            Política de privacidad
+          </Link>
+          , y declaro que este negocio es un <strong>comercio privado</strong> (no una entidad gubernamental, empresa
+          estatal ni sujeto a sanciones OFAC/SDN).
+        </span>
+      </label>
       {state.error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-foreground">{state.error}</p>}
       <Button type="submit" variant="cta" className="h-11 w-full text-base" disabled={pending}>
         {pending && <Loader2 className="animate-spin" data-icon="inline-start" />}

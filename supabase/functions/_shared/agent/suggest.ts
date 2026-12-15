@@ -45,11 +45,11 @@ export const SUGGESTIONS_SCHEMA = {
 
 export async function loadCaseHistory(deps: AgentDeps, orgId: string, caseId: string, limit = 30) {
   const { data, error } = await deps.db.from("messages")
-    .select("id, direction, author, type, body, media_path, created_at")
+    .select("id, direction, author, type, body, media_path, media_mime, created_at")
     .eq("org_id", orgId).eq("case_id", caseId)
     .order("created_at", { ascending: false }).limit(limit);
   if (error) throw new Error(`history: ${error.message}`);
-  return ((data ?? []) as (HistoryMessage & { id: string; created_at: string })[]).reverse();
+  return ((data ?? []) as (HistoryMessage & { id: string; media_mime?: string | null; created_at: string })[]).reverse();
 }
 
 export async function generateSuggestions(

@@ -145,9 +145,36 @@ Deno.test("admin-ops: test/openai avisa si el modelo configurado no existe y lis
   assert(!b2.detail.includes(OA_KEY));
 });
 
+const GEM_KEY = "AIzaPRUEBA-gemini-key-123456789012345";
+
+Deno.test("admin-ops: test/gemini valida la key y normaliza prefijo models/ en /models", async () => {
+  const s = setup({
+    secrets: { gemini_api_key: GEM_KEY },
+    settings: { ai: { agent_model: "gpt-6.1-terra", cheap_model: "gpt-6-luna" } },
+    respond: () => Response.json({ data: [{ id: "models/gemini-2.5-flash" }, { id: "models/gemini-2.5-flash-lite" }] }),
+  });
+  const body = await (await s.req("POST", "/test/gemini")).json();
+  assertEquals(body.ok, true);
+  assertStringIncludes(body.detail, "gemini-2.5-flash (agente)");
+  assertStringIncludes(body.detail, "gemini-2.5-flash-lite (económico)");
+  assertEquals(s.calls[0].url, "https://generativelanguage.googleapis.com/v1beta/openai/models");
+  assertEquals(s.calls[0].headers["authorization"], `Bearer ${GEM_KEY}`);
+  assert(!JSON.stringify(body).includes(GEM_KEY));
+  assertEquals(s.audits.map((a) => a.target), ["gemini"]);
+
+  const bad = setup({
+    secrets: { gemini_api_key: GEM_KEY },
+    respond: () => Response.json({ error: { message: `API key not valid: ${GEM_KEY}` } }, { status: 400 }),
+  });
+  const b2 = await (await bad.req("POST", "/test/gemini")).json();
+  assertEquals(b2.ok, false);
+  assertStringIncludes(b2.detail, "400");
+  assert(!b2.detail.includes(GEM_KEY));
+});
+
 Deno.test("admin-ops: sin key → ok:false sin llamar a la API", async () => {
   const s = setup();
-  for (const [path, text] of [["/test/anthropic", "Anthropic"], ["/test/openai", "OpenAI"], ["/test/google-places", "Google"], ["/test/resend", "Resend"], ["/test/meta", "App ID"]]) {
+  for (const [path, text] of [["/test/anthropic", "Anthropic"], ["/test/openai", "OpenAI"], ["/test/gemini", "Gemini"], ["/test/google-places", "Google"], ["/test/resend", "Resend"], ["/test/meta", "App ID"]]) {
     const body = await (await s.req("POST", path)).json();
     assertEquals(body.ok, false);
     assertStringIncludes(body.detail, text);

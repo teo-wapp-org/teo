@@ -18,3 +18,26 @@ export const QUALITY_LABEL: Record<string, string> = {
   RED: "Baja",
   UNKNOWN: "Sin datos",
 };
+
+export const QUALITY_STYLE: Record<string, string> = {
+  GREEN: "bg-success/15 text-foreground",
+  YELLOW: "bg-warning/25 text-warning-foreground",
+  RED: "bg-destructive/15 text-destructive-foreground",
+  UNKNOWN: "bg-muted text-muted-foreground",
+};
+
+export const MESSAGING_LIMIT_LABEL: Record<string, string> = {
+  TIER_50: "50 clientes/día (inicial)",
+  TIER_250: "250 clientes/día",
+  TIER_1K: "1.000 clientes/día",
+  TIER_10K: "10.000 clientes/día",
+  TIER_100K: "100.000 clientes/día",
+  TIER_UNLIMITED: "Ilimitado",
+  TIER_NOT_SET: "Sin asignar aún",
+};
+
+export function formatMessagingLimitTier(tier?: string | null): string {
+  if (!tier) return "Sin datos";
+  const key = tier.trim().toUpperCase();
+  return MESSAGING_LIMIT_LABEL[key] ?? tier;
+}

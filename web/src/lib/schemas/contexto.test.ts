@@ -31,6 +31,25 @@ describe("PaymentMethodSchema", () => {
     const ok = PaymentMethodSchema.parse({ type: "link", label: "Payphone", url: "https://pay.me/x", banco: "X" });
     expect(paymentDetails(ok)).toEqual({ url: "https://pay.me/x" });
   });
+  it("soporta Pago Móvil, Zelle y Cripto (#114)", () => {
+    expect(PaymentMethodSchema.safeParse({ type: "pago_movil", label: "Pago Móvil" }).success).toBe(false);
+    const pm = PaymentMethodSchema.parse({
+      type: "pago_movil",
+      label: "Pago Móvil Banesco",
+      banco: "Banesco",
+      telefono: "0414-1234567",
+      identificacion: "J-12345678-9",
+    });
+    expect(paymentDetails(pm)).toEqual({ banco: "Banesco", telefono: "0414-1234567", identificacion: "J-12345678-9" });
+
+    expect(PaymentMethodSchema.safeParse({ type: "zelle", label: "Zelle", titular: "Tienda" }).success).toBe(false);
+    const z = PaymentMethodSchema.parse({ type: "zelle", label: "Zelle", titular: "Tienda LLC", email: "pagos@tienda.com" });
+    expect(paymentDetails(z)).toEqual({ titular: "Tienda LLC", email: "pagos@tienda.com" });
+
+    expect(PaymentMethodSchema.safeParse({ type: "cripto", label: "Binance" }).success).toBe(false);
+    const c = PaymentMethodSchema.parse({ type: "cripto", label: "Binance Pay", binance_id: "123456789", red: "TRC20", direccion: "TAbc123" });
+    expect(paymentDetails(c)).toEqual({ binance_id: "123456789", red: "TRC20", direccion: "TAbc123" });
+  });
 });
 
 describe("AgentSchema", () => {

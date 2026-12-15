@@ -21,6 +21,7 @@ type Initial = {
   escalation_keywords: string[];
   escalation_amount_usd: string;
   payment_expiry_hours: number;
+  app_echo_resume_hours: string;
   extra_instructions: string;
 };
 
@@ -125,6 +126,22 @@ export function AgentForm({ slug, initial, canEdit }: { slug: string; initial: I
               <TextInput {...field("payment_expiry_hours")} type="number" min={1} max={720} defaultValue={initial.payment_expiry_hours} />
             </Field>
           </div>
+          <Field
+            htmlFor="app_echo_resume_hours"
+            label="Reactivar Teo tras respuesta desde tu celular (horas)"
+            hint="Si contestas desde la app de WhatsApp Business (coexistencia), Teo se pausa en ese chat y vuelve a responder solo después de estas horas sin mensajes tuyos. Déjalo vacío para reactivar únicamente de forma manual."
+            error={errors.app_echo_resume_hours}
+          >
+            <TextInput
+              {...field("app_echo_resume_hours")}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={168}
+              defaultValue={initial.app_echo_resume_hours}
+              placeholder="Ej. 4 (vacío = solo manual)"
+            />
+          </Field>
         </Section>
 
         <Section title="Instrucciones extra" description="Detalles que Teo debe tener en cuenta siempre.">

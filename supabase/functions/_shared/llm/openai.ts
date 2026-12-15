@@ -15,6 +15,7 @@ type Effort = "low" | "medium" | "high";
 
 export type OpenAIConfig = {
   apiKey: string;
+  providerName?: string;
   agentModel?: string;
   cheapModel?: string;
   effort?: Effort;
@@ -30,13 +31,21 @@ export type OpenAIConfig = {
 export const DEFAULT_OPENAI_AGENT_MODEL = "gpt-6.1-terra";
 export const DEFAULT_OPENAI_CHEAP_MODEL = "gpt-6-luna";
 
+// Gemini (endpoint compatible con OpenAI Chat Completions, #104)
+export const GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+export const DEFAULT_GEMINI_AGENT_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_CHEAP_MODEL = "gemini-2.5-flash-lite";
+
 /** Modelos de razonamiento: aceptan reasoning_effort y no aceptan temperature. */
 export const isReasoningModel = (m: string) => /^(gpt-([5-9]|\d\d)|o\d)/i.test(m);
 
 type OaToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+type OaUserPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string; detail?: "low" | "high" | "auto" } };
 type OaMessage =
   | { role: "system"; content: string }
-  | { role: "user"; content: string }
+  | { role: "user"; content: string | OaUserPart[] }
   | { role: "assistant"; content: string | null; tool_calls?: OaToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
@@ -102,16 +111,28 @@ export function toOpenAIMessages(system: LlmRequest["system"], messages: LlmMess
         out.push({ role: "tool", tool_call_id: r.tool_use_id, content: r.is_error ? `ERROR: ${r.content}` : r.content });
       }
     }
+    const images = m.content.filter((b) => b.type === "image_url") as Array<{ type: "image_url"; url: string; detail?: "low" | "high" | "auto" }>;
     const text = textFrom(m.content);
-    if (text) out.push({ role: "user", content: text });
+    if (images.length) {
+      const parts: OaUserPart[] = [];
+      if (text) parts.push({ type: "text", text });
+      for (const img of images) {
+        parts.push({ type: "image_url", image_url: { url: img.url, ...(img.detail ? { detail: img.detail } : {}) } });
+      }
+      out.push({ role: "user", content: parts });
+    } else if (text) {
+      out.push({ role: "user", content: text });
+    }
   }
   return out;
 }
 
-export function toOpenAITools(tools: LlmTool[]) {
+export function toOpenAITools(tools: LlmTool[], includeStrict = true) {
   return tools.map((t) => ({
     type: "function" as const,
-    function: { name: t.name, description: t.description, parameters: t.input_schema, strict: isStrictCompatible(t.input_schema) },
+    function: includeStrict
+      ? { name: t.name, description: t.description, parameters: t.input_schema, strict: isStrictCompatible(t.input_schema) }
+      : { name: t.name, description: t.description, parameters: t.input_schema },
   }));
 }
 
@@ -124,10 +145,11 @@ export class OpenAIError extends Error {
 }
 
 export class OpenAIProvider implements LlmProvider {
-  readonly name = "openai";
-  private cfg: Required<Omit<OpenAIConfig, "apiKey" | "fetch">> & { apiKey: string; fetch: typeof fetch };
+  readonly name: string;
+  private cfg: Required<Omit<OpenAIConfig, "apiKey" | "fetch" | "providerName">> & { apiKey: string; fetch: typeof fetch };
 
   constructor(cfg: OpenAIConfig) {
+    this.name = cfg.providerName ?? "openai";
     this.cfg = {
       apiKey: cfg.apiKey,
       agentModel: cfg.agentModel ?? DEFAULT_OPENAI_AGENT_MODEL,
@@ -146,21 +168,24 @@ export class OpenAIProvider implements LlmProvider {
 
   buildBody(req: LlmRequest): Record<string, unknown> {
     const model = this.modelFor(req.task);
+    const isGemini = this.name === "gemini";
     const body: Record<string, unknown> = {
       model,
       messages: toOpenAIMessages(req.system, req.messages),
-      max_completion_tokens: req.maxTokens ?? 16_000,
+      ...(isGemini ? { max_tokens: req.maxTokens ?? 8_192 } : { max_completion_tokens: req.maxTokens ?? 16_000 }),
     };
     if (isReasoningModel(model)) body.reasoning_effort = req.task === "agent" ? this.cfg.effort : "low";
     if (req.tools?.length) {
-      body.tools = toOpenAITools(req.tools);
+      body.tools = toOpenAITools(req.tools, !isGemini);
       body.tool_choice = "auto";
-      body.parallel_tool_calls = true;
+      if (!isGemini) body.parallel_tool_calls = true;
     }
     if (req.jsonSchema) {
       body.response_format = {
         type: "json_schema",
-        json_schema: { name: "respuesta", schema: req.jsonSchema, strict: isStrictCompatible(req.jsonSchema) },
+        json_schema: isGemini
+          ? { name: "respuesta", schema: req.jsonSchema }
+          : { name: "respuesta", schema: req.jsonSchema, strict: isStrictCompatible(req.jsonSchema) },
       };
     }
     return body;
@@ -200,24 +225,25 @@ export class OpenAIProvider implements LlmProvider {
         if (opts?.signal?.aborted) throw e;
         continue; // error de red o timeout de este intento
       }
+      const label = this.name === "gemini" ? "Gemini" : "OpenAI";
       if (res.status === 429 || res.status >= 500) {
-        lastErr = new OpenAIError(res.status, await errorMessage(res));
+        lastErr = new OpenAIError(res.status, await errorMessage(res, label));
         continue;
       }
-      if (!res.ok) throw new OpenAIError(res.status, await errorMessage(res));
+      if (!res.ok) throw new OpenAIError(res.status, await errorMessage(res, label));
       return parseResponse(await res.json());
     }
     throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
   }
 }
 
-async function errorMessage(res: Response): Promise<string> {
+async function errorMessage(res: Response, label = "OpenAI"): Promise<string> {
   const raw = await res.text().catch(() => "");
   try {
     const j = JSON.parse(raw);
-    return `OpenAI ${res.status}: ${j?.error?.message ?? raw}`.slice(0, 500);
+    return `${label} ${res.status}: ${j?.error?.message ?? raw}`.slice(0, 500);
   } catch {
-    return `OpenAI ${res.status}: ${raw}`.slice(0, 500);
+    return `${label} ${res.status}: ${raw}`.slice(0, 500);
   }
 }
 

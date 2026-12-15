@@ -89,7 +89,7 @@ export function StoreForm({ slug, initial, places }: { slug: string; initial: St
               </Field>
             </div>
             <Field htmlFor="phone" label="Teléfono" error={errors.phone} className="sm:max-w-xs">
-              <TextInput {...field("phone")} type="tel" defaultValue={values.phone} maxLength={30} placeholder="+593 99 999 9999" />
+              <TextInput {...field("phone")} type="tel" defaultValue={values.phone} maxLength={30} placeholder="+58 412 123 4567" />
             </Field>
             {values.lat != null && values.lng != null && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">

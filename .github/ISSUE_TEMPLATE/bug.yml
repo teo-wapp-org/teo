@@ -1,0 +1,34 @@
+name: Reporte de bug
+description: Reportar un error en la web, el agente IA, WhatsApp o Supabase.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afectada
+      options:
+        - Web (panel comercio / landing)
+        - Admin (/admin)
+        - Agente IA
+        - WhatsApp / Meta
+        - Supabase / BD / RLS
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Qué ocurrió vs. qué se esperaba
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: "1. Ir a...\n2. Hacer clic en...\n3. Se observa..."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Datos técnicos (comercio, caso, wamid, capturas)
+      placeholder: "Comercio / slug, #caso, wamid, URL o captura de pantalla"

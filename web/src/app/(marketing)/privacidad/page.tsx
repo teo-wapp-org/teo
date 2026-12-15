@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { getPublicConfig } from "@/lib/data/public-config";
+import { DEFAULT_SUPPORT_EMAIL } from "@/lib/support";
 import { LegalPage } from "../legal-page";
 
 export const metadata: Metadata = { title: "Política de privacidad" };
 
-export default function PrivacidadPage() {
+export default async function PrivacidadPage() {
+  const pub = await getPublicConfig();
+  const supportEmail = pub.support_email ?? DEFAULT_SUPPORT_EMAIL;
+
   return (
     <LegalPage title="Política de privacidad" updated="20 de noviembre de 2026">
       <p>
@@ -44,7 +49,7 @@ export default function PrivacidadPage() {
       <h2>6. Tus derechos</h2>
       <p>
         Puedes ejercer tus derechos de acceso, rectificación, actualización, eliminación, oposición, portabilidad y suspensión
-        escribiendo a <a className="underline" href="mailto:teowapp@gmail.com">teowapp@gmail.com</a>. Si eres cliente de un
+        escribiendo a <a className="underline" href={`mailto:${supportEmail}`}>{supportEmail}</a>. Si eres cliente de un
         comercio, también puedes dirigirte directamente a él. Puedes presentar reclamos ante la Superintendencia de Protección de
         Datos Personales.
       </p>

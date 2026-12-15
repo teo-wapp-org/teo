@@ -16,13 +16,39 @@ export interface WebhookChange {
   value?: WebhookValue;
 }
 
+export interface WaEchoMessage extends WaMessage {
+  to?: string;
+}
+
+export interface WaStateSyncItem {
+  type?: string;
+  contact?: { full_name?: string; first_name?: string; phone_number?: string };
+  action?: string;
+  metadata?: { timestamp?: string };
+}
+
+export interface WaHistoryChunk {
+  metadata?: { phase?: number; chunk_order?: number; progress?: number };
+  threads?: Array<{
+    id?: string;
+    messages?: Array<WaEchoMessage & { history_context?: { status?: string; from_me?: boolean } }>;
+  }>;
+  errors?: WaError[];
+}
+
 export interface WebhookValue {
   messaging_product?: string;
   metadata?: { display_phone_number?: string; phone_number_id?: string };
   contacts?: Array<{ profile?: { name?: string }; wa_id?: string }>;
   messages?: WaMessage[];
+  message_echoes?: WaEchoMessage[];
+  state_sync?: WaStateSyncItem[];
+  history?: WaHistoryChunk[];
   statuses?: WaStatus[];
   errors?: WaError[];
+  event?: string;
+  current_limit?: string;
+  display_phone_number?: string;
 }
 
 export interface WaMedia {

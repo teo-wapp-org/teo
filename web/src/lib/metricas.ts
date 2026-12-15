@@ -119,3 +119,150 @@ export function parseRange(v: string | string[] | undefined): Range {
   const n = Number(Array.isArray(v) ? v[0] : v);
   return (RANGES as readonly number[]).includes(n) ? (n as Range) : 30;
 }
+
+// ─────────────────────────────────────────────────────────────
+// Analítica avanzada: embudo, horas pico, top productos y CSV (#103)
+// ─────────────────────────────────────────────────────────────
+export type FunnelStage = {
+  id: string;
+  label: string;
+  count: number;
+  pct: number;
+};
+
+export function computeSalesFunnel(cases: MetricCase[], events: MetricEvent[]): FunnelStage[] {
+  const history = new Map<string, CaseStatus[]>();
+  for (const e of events) {
+    if (!e.to_status) continue;
+    const list = history.get(e.case_id) ?? [];
+    list.push(e.to_status);
+    history.set(e.case_id, list);
+  }
+  const sales = cases.filter((c) => c.type === "venta");
+  const total = sales.length;
+  const pctOf = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+  const countReached = (target: CaseStatus) =>
+    sales.filter((c) => reached(c.status, history.get(c.id) ?? [], target)).length;
+
+  const quoted = countReached("cotizacion");
+  const awaitingPay = countReached("esperando_pago");
+  const confirmed = countReached("confirmado");
+
+  return [
+    { id: "venta", label: "Casos de venta iniciados", count: total, pct: total > 0 ? 100 : 0 },
+    { id: "cotizacion", label: "Llegaron a cotización", count: quoted, pct: pctOf(quoted) },
+    { id: "esperando_pago", label: "Llegaron a pago", count: awaitingPay, pct: pctOf(awaitingPay) },
+    { id: "confirmado", label: "Ventas confirmadas", count: confirmed, pct: pctOf(confirmed) },
+  ];
+}
+
+export type HourBucket = {
+  hour: number;
+  label: string;
+  count: number;
+};
+
+export function hourlyHistogram(
+  timestamps: string[],
+  timeZone = "America/Caracas",
+): { buckets: HourBucket[]; peakHour: HourBucket | null } {
+  const counts = new Array<number>(24).fill(0);
+  let fmt: Intl.DateTimeFormat;
+  try {
+    fmt = new Intl.DateTimeFormat("en-US", { hour: "2-digit", hour12: false, timeZone });
+  } catch {
+    fmt = new Intl.DateTimeFormat("en-US", { hour: "2-digit", hour12: false, timeZone: "America/Caracas" });
+  }
+  for (const ts of timestamps) {
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) continue;
+    const raw = Number(fmt.format(d));
+    const h = Number.isFinite(raw) ? raw % 24 : 0;
+    counts[h] += 1;
+  }
+  const buckets = counts.map((count, hour) => ({
+    hour,
+    label: `${String(hour).padStart(2, "0")}h`,
+    count,
+  }));
+  const peak = buckets.reduce<HourBucket | null>((best, b) => (!best || b.count > best.count ? b : best), null);
+  return { buckets, peakHour: peak && peak.count > 0 ? peak : null };
+}
+
+export type TopProductStat = {
+  name: string;
+  units: number;
+  revenueUsd: number;
+};
+
+export function aggregateTopProducts(
+  items: Array<{ name: string; quantity: number; unit_price: number }>,
+  limit = 8,
+): TopProductStat[] {
+  const map = new Map<string, TopProductStat>();
+  for (const it of items) {
+    const name = (it.name ?? "").trim();
+    const qty = Number(it.quantity) || 0;
+    const price = Number(it.unit_price) || 0;
+    if (!name || qty <= 0) continue;
+    const key = name.toLowerCase();
+    const cur = map.get(key) ?? { name, units: 0, revenueUsd: 0 };
+    cur.units += qty;
+    cur.revenueUsd = Math.round((cur.revenueUsd + qty * price) * 100) / 100;
+    map.set(key, cur);
+  }
+  return [...map.values()]
+    .sort((a, b) => b.revenueUsd - a.revenueUsd || b.units - a.units)
+    .slice(0, limit);
+}
+
+function csvCell(v: string | number | null | undefined): string {
+  const raw = v == null ? "" : String(v);
+  // Prevenir inyección de fórmulas en Excel/Sheets (=, +, -, @)
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildMetricsCsv(input: {
+  orgName: string;
+  days: Range;
+  kpis: Kpis;
+  ticketPromedio: number | null;
+  funnel: FunnelStage[];
+  casosPorDia: { day: string; value: number }[];
+  ventasPorDia: { day: string; value: number }[];
+  topProductos: TopProductStat[];
+}): string {
+  const lines: string[] = [];
+  const row = (...cells: Array<string | number | null | undefined>) => lines.push(cells.map(csvCell).join(","));
+
+  row("Reporte de métricas Teo", input.orgName, `Últimos ${input.days} días`);
+  row();
+  row("Sección", "Indicador", "Valor");
+  row("Resumen", "Conversaciones activas", input.kpis.conversaciones);
+  row("Resumen", "Casos abiertos", input.kpis.casos);
+  row("Resumen", "Ventas confirmadas (USD)", input.kpis.ventasConfirmadas.toFixed(2));
+  row("Resumen", "Pagos confirmados", input.kpis.pagosConfirmados);
+  row("Resumen", "Ticket promedio (USD)", input.ticketPromedio != null ? input.ticketPromedio.toFixed(2) : "");
+  row("Resumen", "Conversión (%)", input.kpis.conversion.ratio != null ? Math.round(input.kpis.conversion.ratio * 100) : "");
+  row("Resumen", "Autonomía de Teo (%)", input.kpis.autonomia.ratio != null ? Math.round(input.kpis.autonomia.ratio * 100) : "");
+
+  row();
+  row("Embudo de ventas", "Casos", "Porcentaje (%)");
+  for (const st of input.funnel) row(st.label, st.count, st.pct);
+
+  row();
+  row("Día", "Casos nuevos", "Ventas confirmadas (USD)");
+  const salesByDay = new Map(input.ventasPorDia.map((d) => [d.day, d.value]));
+  for (const d of input.casosPorDia) {
+    row(d.day, d.value, (salesByDay.get(d.day) ?? 0).toFixed(2));
+  }
+
+  if (input.topProductos.length) {
+    row();
+    row("Top productos", "Unidades vendidas", "Ingresos (USD)");
+    for (const p of input.topProductos) row(p.name, p.units, p.revenueUsd.toFixed(2));
+  }
+
+  return "\uFEFF" + lines.join("\n") + "\n";
+}

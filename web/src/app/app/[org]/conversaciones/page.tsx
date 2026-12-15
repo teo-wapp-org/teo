@@ -71,7 +71,14 @@ export default async function ConversacionesPage({ params, searchParams }: PageP
   }
   const members = history ? await getMembers(org.id) : [];
   const memberName = new Map(members.map((m) => [m.id, m.name]));
-  const authorLabel = (a: string) => (a === "teo" ? "Teo" : a.startsWith("user:") ? memberName.get(a.slice(5)) ?? "Operador" : a);
+  const authorLabel = (a: string) =>
+    a === "teo"
+      ? "Teo"
+      : a === "comercio_app"
+        ? "Comercio (app)"
+        : a.startsWith("user:")
+          ? (memberName.get(a.slice(5)) ?? "Operador")
+          : a;
   const openCase = (r: Pick<Row, "cases">) => (r.cases ?? []).find((c) => !CLOSED_STATUSES.includes(c.status));
 
   return (
