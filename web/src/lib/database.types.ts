@@ -1580,6 +1580,56 @@ export type Database = {
           },
         ]
       }
+      whatsapp_templates: {
+        Row: {
+          body_text: string
+          category: string
+          created_at: string
+          id: string
+          language: string
+          meta_template_id: string | null
+          name: string
+          org_id: string
+          status: string
+          updated_at: string
+          variables_count: number
+        }
+        Insert: {
+          body_text: string
+          category?: string
+          created_at?: string
+          id?: string
+          language?: string
+          meta_template_id?: string | null
+          name: string
+          org_id: string
+          status?: string
+          updated_at?: string
+          variables_count?: number
+        }
+        Update: {
+          body_text?: string
+          category?: string
+          created_at?: string
+          id?: string
+          language?: string
+          meta_template_id?: string | null
+          name?: string
+          org_id?: string
+          status?: string
+          updated_at?: string
+          variables_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_templates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

@@ -15,6 +15,7 @@ import type { CaseDetailData } from "@/lib/data/operacion";
 import { formatMoney } from "@/lib/format";
 import { useRealtime } from "@/lib/supabase/use-realtime";
 import { cn } from "@/lib/utils";
+import type { WhatsappTemplateLite } from "@/lib/whatsapp/templates";
 import { MemberAvatar, StatusBadge, StatusDot, TimeAgo, type MemberLite } from "./bits";
 import { CaseChat, type ChatHandle } from "./case-chat";
 import { ContactForm, HistoryPanel, OrderPanel, Panel, PaymentsPanel, TagList } from "./case-side";
@@ -26,12 +27,13 @@ type Props = {
   data: CaseDetailData;
   members: MemberLite[];
   queue: Pick<BoardCase, "id" | "number" | "status" | "contact_name" | "last_message_at">[];
+  templates?: WhatsappTemplateLite[];
   readOnly: boolean;
 };
 
 type Tab = "chat" | "cliente" | "casos";
 
-export function CaseWorkspace({ slug, orgId, userId, data, members, queue, readOnly }: Props) {
+export function CaseWorkspace({ slug, orgId, userId, data, members, queue, templates = [], readOnly }: Props) {
   const { kase } = data;
   const router = useRouter();
   const chat = useRef<ChatHandle>(null);
@@ -239,6 +241,9 @@ export function CaseWorkspace({ slug, orgId, userId, data, members, queue, readO
             ref={chat}
             slug={slug}
             caseId={kase.id}
+            caseNumber={kase.number}
+            contactName={name}
+            templates={templates}
             messages={data.messages}
             hasMore={data.hasMore}
             events={data.events}

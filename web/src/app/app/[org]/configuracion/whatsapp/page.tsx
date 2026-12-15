@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { DisconnectButton } from "@/components/whatsapp/disconnect-button";
 import { EmbeddedSignupButton } from "@/components/whatsapp/embedded-signup-button";
 import { ManualConnectForm } from "@/components/whatsapp/manual-connect-form";
+import { TemplatesManager } from "@/components/whatsapp/templates-manager";
 import { requireOrg } from "@/lib/auth";
 import { getPublicConfig } from "@/lib/data/platform-config";
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +54,7 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
   const supabase = await createClient();
 
   const since = windowStart();
-  const [{ data: account }, { count: openWindows }, config] = await Promise.all([
+  const [{ data: account }, { count: openWindows }, { data: templates }, config] = await Promise.all([
     supabase
       .from("whatsapp_accounts")
       .select("phone_number_id, waba_id, display_phone_number, verified_name, status, quality_rating, messaging_limit_tier, connected_at, updated_at, coexistence_enabled, coexistence_status, history_sync_status")
@@ -67,6 +68,11 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
       .eq("org_id", org.id)
       .eq("channel", "whatsapp")
       .gt("last_inbound_at", since),
+    supabase
+      .from("whatsapp_templates")
+      .select("id, name, language, category, status, body_text, variables_count")
+      .eq("org_id", org.id)
+      .order("created_at", { ascending: false }),
     getPublicConfig(),
   ]);
 
@@ -220,6 +226,7 @@ export default async function WhatsappSettingsPage({ params }: PageProps<"/app/[
           Solo el dueño o un administrador del comercio puede conectar o cambiar el número de WhatsApp.
         </p>
       )}
+      <TemplatesManager slug={org.slug} templates={templates ?? []} canManage={canManage} />
     </div>
   );
 }

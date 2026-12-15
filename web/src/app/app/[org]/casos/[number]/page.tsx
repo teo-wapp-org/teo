@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CaseWorkspace } from "@/components/operacion/case-workspace";
 import { requireOrg, requireUser } from "@/lib/auth";
 import { getBoardCases, getCaseDetail, getMembers } from "@/lib/data/operacion";
+import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: PageProps<"/app/[org]/casos/[number]">): Promise<Metadata> {
   const { number } = await params;
@@ -16,7 +17,18 @@ export default async function CasoPage({ params }: PageProps<"/app/[org]/casos/[
   const number = Number(raw);
   if (!Number.isInteger(number) || number < 1 || number > 2_147_483_647) notFound();
 
-  const [data, members, open] = await Promise.all([getCaseDetail(org.id, number), getMembers(org.id), getBoardCases(org.id)]);
+  const supabase = await createClient();
+  const [data, members, open, tplRes] = await Promise.all([
+    getCaseDetail(org.id, number),
+    getMembers(org.id),
+    getBoardCases(org.id),
+    supabase
+      .from("whatsapp_templates")
+      .select("id, name, language, category, status, body_text, variables_count")
+      .eq("org_id", org.id)
+      .eq("status", "APPROVED")
+      .order("name"),
+  ]);
   if (!data) notFound();
 
   const queue = open
@@ -34,6 +46,7 @@ export default async function CasoPage({ params }: PageProps<"/app/[org]/casos/[
       data={data}
       members={members.map(({ id, name, avatar_url }) => ({ id, name, avatar_url }))}
       queue={queue}
+      templates={tplRes.data ?? []}
       readOnly={impersonating}
     />
   );

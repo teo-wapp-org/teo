@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { done, fail, zodFail, type ActionState } from "@/lib/action-state";
 import { requireOrg } from "@/lib/auth";
 import { getPublicConfig } from "@/lib/data/platform-config";
 import { createClient } from "@/lib/supabase/server";
 import { fetchPhoneNumber } from "@/lib/whatsapp/graph";
+import { WhatsappTemplateSchema, extractTemplateVarCount } from "@/lib/whatsapp/templates";
 
 export type WaActionState = { ok?: boolean; error?: string; warning?: string };
 
@@ -83,5 +85,50 @@ export async function disconnectWhatsapp(_: WaActionState, formData: FormData): 
   const { error } = await supabase.rpc("disconnect_whatsapp_account", { p_org: ctx.org.id });
   if (error) return { error: rpcError(error) };
   revalidatePath(`/app/${parsed.data.slug}/configuracion/whatsapp`);
+  return { ok: true };
+}
+
+export async function createWhatsappTemplateAction(slug: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await requireManager(slug);
+  if (!ctx) return fail("Solo el dueño o un administrador puede gestionar plantillas de WhatsApp.");
+
+  const parsed = WhatsappTemplateSchema.safeParse(Object.fromEntries(fd.entries()));
+  if (!parsed.success) return zodFail(parsed.error);
+
+  const v = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.from("whatsapp_templates").insert({
+    org_id: ctx.org.id,
+    name: v.name,
+    language: v.language,
+    category: v.category,
+    status: v.status,
+    body_text: v.body_text,
+    variables_count: extractTemplateVarCount(v.body_text),
+  });
+
+  if (error) {
+    if (error.code === "23505") return fail("Ya existe una plantilla con ese nombre e idioma en tu comercio.");
+    return fail("No pudimos guardar la plantilla. Intenta nuevamente.");
+  }
+
+  revalidatePath(`/app/${slug}/configuracion/whatsapp`);
+  return done(`Plantilla “${v.name}” guardada.`);
+}
+
+export async function deleteWhatsappTemplateAction(slug: string, templateId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!z.uuid().safeParse(templateId).success) return { ok: false, error: "Plantilla inválida." };
+  const ctx = await requireManager(slug);
+  if (!ctx) return { ok: false, error: "Solo el dueño o un administrador puede eliminar plantillas." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("whatsapp_templates")
+    .delete()
+    .eq("org_id", ctx.org.id)
+    .eq("id", templateId);
+
+  if (error) return { ok: false, error: "No pudimos eliminar la plantilla." };
+  revalidatePath(`/app/${slug}/configuracion/whatsapp`);
   return { ok: true };
 }
