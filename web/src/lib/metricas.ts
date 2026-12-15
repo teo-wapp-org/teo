@@ -216,6 +216,177 @@ export function aggregateTopProducts(
     .slice(0, limit);
 }
 
+// ─────────────────────────────────────────────────────────────
+// Cohortes, recompra, LTV y productos consultados/no encontrados (#103)
+// ─────────────────────────────────────────────────────────────
+export type CohortOrder = {
+  contact_id: string;
+  total: number;
+  created_at: string;
+};
+
+export type MonthlyCohort = {
+  month: string; // YYYY-MM
+  label: string;
+  newBuyers: number;
+  repeatBuyers: number;
+  repeatPct: number;
+  revenueUsd: number;
+  ltvUsd: number;
+};
+
+export type CustomerRetentionSummary = {
+  totalBuyers: number;
+  repeatBuyers: number;
+  repurchaseRate: number | null; // 0..1
+  avgLtvUsd: number | null;
+  avgOrdersPerBuyer: number | null;
+  cohorts: MonthlyCohort[];
+};
+
+const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+function monthKey(iso: string, timeZone = "America/Caracas"): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone }).formatToParts(d);
+    const y = parts.find((p) => p.type === "year")?.value;
+    const m = parts.find((p) => p.type === "month")?.value;
+    return y && m ? `${y}-${m}` : null;
+  } catch {
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  }
+}
+
+function monthLabel(ym: string): string {
+  const [y, m] = ym.split("-");
+  const idx = Number(m) - 1;
+  return idx >= 0 && idx < 12 ? `${MONTH_SHORT[idx]} ${y}` : ym;
+}
+
+export function computeCustomerCohorts(
+  orders: CohortOrder[],
+  timeZone = "America/Caracas",
+  maxCohorts = 6,
+): CustomerRetentionSummary {
+  const byContact = new Map<string, { firstMonth: string; firstTs: number; count: number; revenue: number }>();
+
+  for (const o of orders) {
+    if (!o.contact_id) continue;
+    const ts = new Date(o.created_at).getTime();
+    const ym = monthKey(o.created_at, timeZone);
+    if (!ym || Number.isNaN(ts)) continue;
+    const amount = Math.max(0, Number(o.total) || 0);
+    const cur = byContact.get(o.contact_id);
+    if (!cur) {
+      byContact.set(o.contact_id, { firstMonth: ym, firstTs: ts, count: 1, revenue: amount });
+    } else {
+      cur.count += 1;
+      cur.revenue += amount;
+      if (ts < cur.firstTs) {
+        cur.firstTs = ts;
+        cur.firstMonth = ym;
+      }
+    }
+  }
+
+  const totalBuyers = byContact.size;
+  let repeatBuyers = 0;
+  let totalOrders = 0;
+  let totalRevenue = 0;
+  const cohortMap = new Map<string, { newBuyers: number; repeatBuyers: number; revenue: number }>();
+
+  for (const c of byContact.values()) {
+    totalOrders += c.count;
+    totalRevenue += c.revenue;
+    const isRepeat = c.count >= 2;
+    if (isRepeat) repeatBuyers += 1;
+
+    const bucket = cohortMap.get(c.firstMonth) ?? { newBuyers: 0, repeatBuyers: 0, revenue: 0 };
+    bucket.newBuyers += 1;
+    if (isRepeat) bucket.repeatBuyers += 1;
+    bucket.revenue += c.revenue;
+    cohortMap.set(c.firstMonth, bucket);
+  }
+
+  const cohorts: MonthlyCohort[] = [...cohortMap.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-maxCohorts)
+    .map(([month, b]) => ({
+      month,
+      label: monthLabel(month),
+      newBuyers: b.newBuyers,
+      repeatBuyers: b.repeatBuyers,
+      repeatPct: b.newBuyers > 0 ? Math.round((b.repeatBuyers / b.newBuyers) * 100) : 0,
+      revenueUsd: Math.round(b.revenue * 100) / 100,
+      ltvUsd: b.newBuyers > 0 ? Math.round((b.revenue / b.newBuyers) * 100) / 100 : 0,
+    }));
+
+  return {
+    totalBuyers,
+    repeatBuyers,
+    repurchaseRate: totalBuyers > 0 ? repeatBuyers / totalBuyers : null,
+    avgLtvUsd: totalBuyers > 0 ? Math.round((totalRevenue / totalBuyers) * 100) / 100 : null,
+    avgOrdersPerBuyer: totalBuyers > 0 ? Math.round((totalOrders / totalBuyers) * 100) / 100 : null,
+    cohorts,
+  };
+}
+
+export type ToolLogEntry = {
+  name?: string;
+  ok?: boolean;
+  query?: string;
+  found?: number;
+  product?: string;
+};
+
+export type SearchInsight = {
+  term: string;
+  count: number;
+};
+
+export function aggregateSearchInsights(
+  runsTools: ToolLogEntry[][],
+  quotedItemNames: string[] = [],
+  limit = 8,
+): { mostConsulted: SearchInsight[]; notFound: SearchInsight[] } {
+  const consulted = new Map<string, SearchInsight>();
+  const missing = new Map<string, SearchInsight>();
+
+  const bump = (map: Map<string, SearchInsight>, raw: string) => {
+    const clean = raw.trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    const cur = map.get(key) ?? { term: clean, count: 0 };
+    cur.count += 1;
+    map.set(key, cur);
+  };
+
+  for (const tools of runsTools) {
+    if (!Array.isArray(tools)) continue;
+    for (const t of tools) {
+      if (!t || typeof t !== "object" || t.ok === false) continue;
+      if (t.name === "ver_producto" && typeof t.product === "string") {
+        bump(consulted, t.product);
+      } else if (t.name === "buscar_productos" && typeof t.query === "string") {
+        if (t.found === 0) bump(missing, t.query);
+        else bump(consulted, t.query);
+      }
+    }
+  }
+
+  for (const name of quotedItemNames) bump(consulted, name);
+
+  const sortDesc = (m: Map<string, SearchInsight>) =>
+    [...m.values()].sort((a, b) => b.count - a.count || a.term.localeCompare(b.term)).slice(0, limit);
+
+  return {
+    mostConsulted: sortDesc(consulted),
+    notFound: sortDesc(missing),
+  };
+}
+
 function csvCell(v: string | number | null | undefined): string {
   const raw = v == null ? "" : String(v);
   // Prevenir inyección de fórmulas en Excel/Sheets (=, +, -, @)
@@ -232,6 +403,9 @@ export function buildMetricsCsv(input: {
   casosPorDia: { day: string; value: number }[];
   ventasPorDia: { day: string; value: number }[];
   topProductos: TopProductStat[];
+  retencion?: CustomerRetentionSummary;
+  masConsultados?: SearchInsight[];
+  noEncontrados?: SearchInsight[];
 }): string {
   const lines: string[] = [];
   const row = (...cells: Array<string | number | null | undefined>) => lines.push(cells.map(csvCell).join(","));
@@ -246,6 +420,16 @@ export function buildMetricsCsv(input: {
   row("Resumen", "Ticket promedio (USD)", input.ticketPromedio != null ? input.ticketPromedio.toFixed(2) : "");
   row("Resumen", "Conversión (%)", input.kpis.conversion.ratio != null ? Math.round(input.kpis.conversion.ratio * 100) : "");
   row("Resumen", "Autonomía de Teo (%)", input.kpis.autonomia.ratio != null ? Math.round(input.kpis.autonomia.ratio * 100) : "");
+  if (input.retencion) {
+    row("Retención", "Clientes compradores históricos", input.retencion.totalBuyers);
+    row("Retención", "Clientes con recompra (>= 2 pedidos)", input.retencion.repeatBuyers);
+    row(
+      "Retención",
+      "Tasa de recompra (%)",
+      input.retencion.repurchaseRate != null ? Math.round(input.retencion.repurchaseRate * 100) : "",
+    );
+    row("Retención", "LTV promedio por cliente (USD)", input.retencion.avgLtvUsd != null ? input.retencion.avgLtvUsd.toFixed(2) : "");
+  }
 
   row();
   row("Embudo de ventas", "Casos", "Porcentaje (%)");
@@ -260,8 +444,28 @@ export function buildMetricsCsv(input: {
 
   if (input.topProductos.length) {
     row();
-    row("Top productos", "Unidades vendidas", "Ingresos (USD)");
+    row("Top productos vendidos", "Unidades vendidas", "Ingresos (USD)");
     for (const p of input.topProductos) row(p.name, p.units, p.revenueUsd.toFixed(2));
+  }
+
+  if (input.retencion?.cohorts.length) {
+    row();
+    row("Cohorte", "Compradores nuevos", "Recompra", "Tasa recompra (%)", "Ingresos (USD)", "LTV (USD)");
+    for (const coh of input.retencion.cohorts) {
+      row(coh.label, coh.newBuyers, coh.repeatBuyers, coh.repeatPct, coh.revenueUsd.toFixed(2), coh.ltvUsd.toFixed(2));
+    }
+  }
+
+  if (input.masConsultados?.length) {
+    row();
+    row("Productos más consultados", "Consultas");
+    for (const s of input.masConsultados) row(s.term, s.count);
+  }
+
+  if (input.noEncontrados?.length) {
+    row();
+    row("Búsquedas sin resultado en catálogo", "Veces buscado");
+    for (const s of input.noEncontrados) row(s.term, s.count);
   }
 
   return "\uFEFF" + lines.join("\n") + "\n";

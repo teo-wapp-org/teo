@@ -22,6 +22,9 @@ export async function GET(
     casosPorDia: data.casosPorDia,
     ventasPorDia: data.ventasPorDia,
     topProductos: data.topProductos,
+    retencion: data.retencion,
+    masConsultados: data.masConsultados,
+    noEncontrados: data.noEncontrados,
   });
 
   return new NextResponse(csv, {

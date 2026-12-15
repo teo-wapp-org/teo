@@ -36,8 +36,21 @@ export default async function MetricasPage({ params, searchParams }: PageProps<"
   const sp = await searchParams;
   const { org } = await requireOrg(slug);
   const days = parseRange(sp.r);
-  const { timezone, kpis: k, casosPorDia, ventasPorDia, teoMensajesRango, funnel, porHora, horaPico, topProductos, ticketPromedio } =
-    await getMetricas(org.id, days);
+  const {
+    timezone,
+    kpis: k,
+    casosPorDia,
+    ventasPorDia,
+    teoMensajesRango,
+    funnel,
+    porHora,
+    horaPico,
+    topProductos,
+    ticketPromedio,
+    retencion,
+    masConsultados,
+    noEncontrados,
+  } = await getMetricas(org.id, days);
   const states = [...OPEN_STATUSES, ...CLOSED_STATUSES];
   const maxState = Math.max(1, ...states.map((s) => k.casosPorEstado[s]));
   const maxHour = Math.max(1, ...porHora.map((h) => h.count));
@@ -156,6 +169,114 @@ export default async function MetricasPage({ params, searchParams }: PageProps<"
                 ))}
               </tbody>
             </table>
+          )}
+        </section>
+      </div>
+
+      {/* Recompra, LTV y cohortes mensuales (#103) */}
+      <section aria-labelledby="cohortes-recompra" className="rounded-xl border border-border bg-card p-4 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="cohortes-recompra" className="text-sm font-semibold">
+            Recompra, LTV y cohortes de clientes <span className="font-normal text-muted-foreground">(pedidos confirmados/pagados)</span>
+          </h2>
+        </div>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-lg bg-muted/50 p-3">
+            <dt className="text-xs text-muted-foreground">Clientes compradores</dt>
+            <dd className="mt-0.5 font-heading text-xl font-bold tabular-nums">{formatNumber(retencion.totalBuyers)}</dd>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3">
+            <dt className="text-xs text-muted-foreground">Tasa de recompra</dt>
+            <dd className="mt-0.5 font-heading text-xl font-bold tabular-nums">{formatPercent(retencion.repurchaseRate)}</dd>
+            <dd className="text-[11px] text-muted-foreground">{formatNumber(retencion.repeatBuyers)} con 2+ pedidos</dd>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3">
+            <dt className="text-xs text-muted-foreground">LTV promedio</dt>
+            <dd className="mt-0.5 font-heading text-xl font-bold tabular-nums">
+              {retencion.avgLtvUsd != null ? formatMoney(retencion.avgLtvUsd) : "—"}
+            </dd>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3">
+            <dt className="text-xs text-muted-foreground">Pedidos por cliente</dt>
+            <dd className="mt-0.5 font-heading text-xl font-bold tabular-nums">
+              {retencion.avgOrdersPerBuyer != null ? retencion.avgOrdersPerBuyer.toFixed(2) : "—"}
+            </dd>
+          </div>
+        </dl>
+        {retencion.cohorts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aún no hay suficientes pedidos confirmados para construir cohortes mensuales.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Cohortes mensuales de compra y recompra</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th scope="col" className="pb-2 font-medium">Cohorte (1.ª compra)</th>
+                  <th scope="col" className="pb-2 text-right font-medium">Compradores</th>
+                  <th scope="col" className="pb-2 text-right font-medium">Recompra</th>
+                  <th scope="col" className="pb-2 text-right font-medium">Ingresos</th>
+                  <th scope="col" className="pb-2 text-right font-medium">LTV</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {retencion.cohorts.map((coh) => (
+                  <tr key={coh.month}>
+                    <td className="py-2 pr-3 font-medium">{coh.label}</td>
+                    <td className="py-2 px-2 text-right tabular-nums">{formatNumber(coh.newBuyers)}</td>
+                    <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                      {formatNumber(coh.repeatBuyers)} ({coh.repeatPct} %)
+                    </td>
+                    <td className="py-2 px-2 text-right tabular-nums">{formatMoney(coh.revenueUsd)}</td>
+                    <td className="py-2 pl-2 text-right font-semibold tabular-nums">{formatMoney(coh.ltvUsd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Productos más consultados y búsquedas sin resultado (#103) */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section aria-labelledby="mas-consultados" className="rounded-xl border border-border bg-card p-4">
+          <h2 id="mas-consultados" className="mb-3 text-sm font-semibold">
+            Productos más consultados <span className="font-normal text-muted-foreground">(últimos {days} días)</span>
+          </h2>
+          {masConsultados.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">Aún no hay consultas registradas en este rango.</p>
+          ) : (
+            <ul className="divide-y divide-border/60 text-sm">
+              {masConsultados.map((item) => (
+                <li key={item.term} className="flex items-center justify-between gap-3 py-2">
+                  <span className="truncate font-medium">{item.term}</span>
+                  <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+                    {formatNumber(item.count)} {item.count === 1 ? "consulta" : "consultas"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="no-encontrados" className="rounded-xl border border-border bg-card p-4">
+          <h2 id="no-encontrados" className="mb-3 text-sm font-semibold">
+            Búsquedas sin resultado en catálogo <span className="font-normal text-muted-foreground">(oportunidades)</span>
+          </h2>
+          {noEncontrados.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">
+              Sin búsquedas fallidas registradas en este rango. Cuando los clientes pidan algo que no esté en tu catálogo aparecerá aquí.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/60 text-sm">
+              {noEncontrados.map((item) => (
+                <li key={item.term} className="flex items-center justify-between gap-3 py-2">
+                  <span className="truncate font-medium">{item.term}</span>
+                  <span className="shrink-0 rounded-full bg-warning/20 px-2 py-0.5 text-xs font-medium tabular-nums text-warning-foreground">
+                    {formatNumber(item.count)}x
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </div>

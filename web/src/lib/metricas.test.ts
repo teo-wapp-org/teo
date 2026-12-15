@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  aggregateSearchInsights,
   aggregateTopProducts,
   buildMetricsCsv,
+  computeCustomerCohorts,
   computeKpis,
   computeSalesFunnel,
   dailySeries,
@@ -125,5 +127,40 @@ describe("KPIs", () => {
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("'=FormulaMaliciosa");
     expect(csv).toContain("Café Latte,3,13.50");
+  });
+
+  it("cohortes, recompra, LTV y productos consultados/no encontrados (#103)", () => {
+    const ret = computeCustomerCohorts(
+      [
+        { contact_id: "c1", total: 20, created_at: "2026-10-15T15:00:00Z" },
+        { contact_id: "c1", total: 35, created_at: "2026-11-10T15:00:00Z" },
+        { contact_id: "c2", total: 15, created_at: "2026-10-20T15:00:00Z" },
+        { contact_id: "c3", total: 50, created_at: "2026-12-05T15:00:00Z" },
+      ],
+      "America/Caracas",
+    );
+    expect(ret.totalBuyers).toBe(3);
+    expect(ret.repeatBuyers).toBe(1);
+    expect(ret.repurchaseRate).toBeCloseTo(1 / 3);
+    expect(ret.avgLtvUsd).toBe(40);
+    expect(ret.avgOrdersPerBuyer).toBeCloseTo(1.33, 2);
+    expect(ret.cohorts).toEqual([
+      { month: "2026-10", label: "Oct 2026", newBuyers: 2, repeatBuyers: 1, repeatPct: 50, revenueUsd: 70, ltvUsd: 35 },
+      { month: "2026-12", label: "Dic 2026", newBuyers: 1, repeatBuyers: 0, repeatPct: 0, revenueUsd: 50, ltvUsd: 50 },
+    ]);
+
+    const insights = aggregateSearchInsights(
+      [
+        [
+          { name: "buscar_productos", ok: true, query: "torta sin gluten", found: 0 },
+          { name: "buscar_productos", ok: true, query: "Torta Sin Gluten", found: 0 },
+          { name: "ver_producto", ok: true, product: "Café Latte" },
+        ],
+        [{ name: "buscar_productos", ok: true, query: "cafe", found: 3 }],
+      ],
+      ["Café Latte", "Croissant"],
+    );
+    expect(insights.notFound).toEqual([{ term: "torta sin gluten", count: 2 }]);
+    expect(insights.mostConsulted[0]).toEqual({ term: "Café Latte", count: 2 });
   });
 });
