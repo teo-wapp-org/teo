@@ -1,8 +1,8 @@
 /** Utilidades puras del catálogo (cliente y servidor). */
 
-const usd = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" });
+const usd = new Intl.NumberFormat("es-VE", { style: "currency", currency: "USD" });
 
-/** Precio en USD con formato de Ecuador. */
+/** Precio en USD con formato de Venezuela. */
 export function formatUSD(n: number | string | null | undefined): string {
   if (n === null || n === undefined || n === "") return "—";
   return usd.format(Number(n));

@@ -86,8 +86,8 @@ export default async function CatalogoPage({ params, searchParams }: PageProps<"
         <div>
           <h1 className="text-3xl font-bold">Catálogo</h1>
           <p className="text-muted-foreground">
-            {quota.used.toLocaleString("es-EC")} {quota.used === 1 ? "producto" : "productos"}
-            {quota.maxProducts != null && ` de ${quota.maxProducts.toLocaleString("es-EC")} en tu plan ${quota.planName}`}
+            {quota.used.toLocaleString("es-VE")} {quota.used === 1 ? "producto" : "productos"}
+            {quota.maxProducts != null && ` de ${quota.maxProducts.toLocaleString("es-VE")} en tu plan ${quota.planName}`}
           </p>
         </div>
         {canEdit && !emptyCatalog && (
@@ -205,7 +205,7 @@ export default async function CatalogoPage({ params, searchParams }: PageProps<"
                           ) : p.stock === 0 ? (
                             <span className="font-medium text-destructive">Agotado</span>
                           ) : (
-                            <span className="tabular-nums">{p.stock.toLocaleString("es-EC")} en stock</span>
+                            <span className="tabular-nums">{p.stock.toLocaleString("es-VE")} en stock</span>
                           )}
                         </span>
                         <span className="justify-self-end md:justify-self-start">
@@ -229,7 +229,7 @@ export default async function CatalogoPage({ params, searchParams }: PageProps<"
           {pages > 1 && (
             <nav aria-label="Paginación" className="flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                Página {page} de {pages} · {total.toLocaleString("es-EC")} resultados
+                Página {page} de {pages} · {total.toLocaleString("es-VE")} resultados
               </p>
               <div className="flex gap-2">
                 {page > 1 ? (

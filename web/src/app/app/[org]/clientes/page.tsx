@@ -70,7 +70,7 @@ export default async function ClientesPage({ params, searchParams }: PageProps<"
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold">Clientes</h1>
-          <p className="text-sm text-muted-foreground">{total.toLocaleString("es-EC")} {total === 1 ? "cliente" : "clientes"}{q || tag ? " con estos filtros" : ""}</p>
+          <p className="text-sm text-muted-foreground">{total.toLocaleString("es-VE")} {total === 1 ? "cliente" : "clientes"}{q || tag ? " con estos filtros" : ""}</p>
         </div>
         <form role="search" className="flex w-full gap-2 sm:w-auto">
           {tag && <input type="hidden" name="tag" value={tag} />}

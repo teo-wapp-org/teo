@@ -27,4 +27,4 @@ export const FEATURE_LABELS: Record<string, string> = {
   soporte_dedicado: "Soporte dedicado",
 };
 
-export const fmtLimit = (n: number | null, unit: string) => (n == null ? `${unit} ilimitados` : `${n.toLocaleString("es-EC")} ${unit}`);
+export const fmtLimit = (n: number | null, unit: string) => (n == null ? `${unit} ilimitados` : `${n.toLocaleString("es-VE")} ${unit}`);

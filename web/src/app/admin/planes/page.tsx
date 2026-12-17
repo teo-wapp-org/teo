@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Planes · Admin" };
 
-const lim = (n: number | null) => (n == null ? "∞" : n.toLocaleString("es-EC"));
+const lim = (n: number | null) => (n == null ? "∞" : n.toLocaleString("es-VE"));
 
 export default async function AdminPlanesPage() {
   const role = await requirePlatformAdmin();
@@ -59,7 +59,7 @@ export default async function AdminPlanesPage() {
                     <p className="font-mono text-xs text-muted-foreground">{p.id}</p>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(Number(p.price_usd_month))}</TableCell>
-                  <TableCell className="text-right tabular-nums">{p.teo_messages_month.toLocaleString("es-EC")}</TableCell>
+                  <TableCell className="text-right tabular-nums">{p.teo_messages_month.toLocaleString("es-VE")}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {lim(p.max_users)} · {lim(p.max_stores)} · {lim(p.max_products)}
                   </TableCell>

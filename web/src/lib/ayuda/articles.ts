@@ -1,6 +1,6 @@
 /**
  * Artículos del Centro de Ayuda de Teo (#73).
- * 16 guías concisas en español (Ecuador) cubriendo WhatsApp, catálogo, operación, planes y buenas prácticas.
+ * 16 guías concisas en español (Venezuela) cubriendo WhatsApp, catálogo, operación, planes y buenas prácticas.
  */
 
 export type HelpCategoryId = "whatsapp" | "catalogo" | "operacion" | "planes" | "buenas-practicas";
@@ -219,7 +219,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         heading: "Formas de pago",
         bullets: [
           "Ve a Configuración → Formas de pago.",
-          "Agrega transferencia bancaria (banco, tipo y número de cuenta, titular y cédula/RUC), efectivo, tarjeta o billeteras locales.",
+          "Agrega transferencia bancaria (banco, tipo y número de cuenta, titular y cédula/RIF), efectivo, tarjeta o billeteras locales.",
           "Teo solo compartirá los datos de pago cuando el cliente confirme su pedido.",
         ],
       },

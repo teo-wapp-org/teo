@@ -107,7 +107,7 @@ const PREGUNTAS = [
   { q: "¿Qué pasa si Teo no sabe algo?", a: "Te pasa la conversación a ti o a tu equipo y te sugiere una respuesta. Nunca inventa precios ni productos." },
   { q: "¿Qué cuenta como mensaje?", a: "Solo las respuestas que escribe Teo. Los mensajes de tus clientes y los que envía tu equipo no cuentan." },
   { q: "¿Qué pasa si se me acaban los mensajes?", a: "Tu WhatsApp nunca se corta: Teo pasa a modo copiloto (sugiere y tú envías) hasta que subas de plan o compres un paquete extra." },
-  { q: "¿Mis datos y los de mis clientes están seguros?", a: "Sí. Cada comercio tiene sus datos aislados, las credenciales se guardan cifradas y cumplimos con la Ley Orgánica de Protección de Datos Personales (LOPDP) de Ecuador." },
+  { q: "¿Mis datos y los de mis clientes están seguros?", a: "Sí. Cada comercio tiene sus datos aislados, las credenciales se guardan cifradas y nunca vendemos ni compartimos tus datos con terceros para publicidad." },
   { q: "¿Hay permanencia mínima o contratos largos?", a: "No. Empiezas gratis sin tarjeta y puedes cambiar de plan o cancelar en cualquier momento." },
 ];
 
@@ -124,7 +124,7 @@ export default async function LandingPage() {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: siteUrl,
-      inLanguage: "es-EC",
+      inLanguage: "es-VE",
       description: "Asistente inteligente para ventas por WhatsApp que responde 24/7, arma pedidos y organiza a tus clientes por estado.",
       offers: {
         "@type": "AggregateOffer",
@@ -181,7 +181,7 @@ export default async function LandingPage() {
               </Link>
             </div>
             <p className="text-sm text-navy-foreground/60">
-              {trialDays > 0 ? `${trialDays} días gratis · Sin tarjeta · Hecho para comercios en Ecuador` : "Sin tarjeta · Hecho para comercios en Ecuador"}
+              {trialDays > 0 ? `${trialDays} días gratis · Sin tarjeta · Hecho para comercios en Venezuela` : "Sin tarjeta · Hecho para comercios en Venezuela"}
             </p>
           </div>
 
@@ -350,7 +350,7 @@ export default async function LandingPage() {
         ) : (
           <div className="grid items-center gap-8 rounded-3xl border border-border bg-card p-8 md:grid-cols-[1.2fr_0.8fr] md:p-10">
             <div className="space-y-4">
-              <Badge variant="secondary">Programa piloto · Ecuador</Badge>
+              <Badge variant="secondary">Programa piloto · Venezuela</Badge>
               <h2 className="text-2xl font-bold sm:text-3xl">Sé uno de los primeros comercios en vender con Teo</h2>
               <p className="text-muted-foreground">
                 Estamos acompañando personalmente a los primeros comercios piloto para medir resultados reales en

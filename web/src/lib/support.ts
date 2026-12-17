@@ -1,7 +1,7 @@
 /** Canales de soporte, valores por defecto y SLA por plan (#72). */
 
 export const DEFAULT_SUPPORT_EMAIL = "soporte@soyteo.app";
-export const DEFAULT_SUPPORT_HOURS = "Lunes a viernes, 09:00 a 18:00 (Ecuador)";
+export const DEFAULT_SUPPORT_HOURS = "Lunes a viernes, 09:00 a 18:00 (hora de Venezuela)";
 
 export type SupportTier = {
   plan: string;

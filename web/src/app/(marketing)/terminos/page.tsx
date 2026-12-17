@@ -59,7 +59,7 @@ export default async function TerminosPage() {
         por el comercio en los últimos tres meses.
       </p>
       <h2>9. Ley aplicable</h2>
-      <p>Estos términos se rigen por las leyes de la República del Ecuador.</p>
+      <p>Estos términos se rigen por las leyes del Estado de New Mexico (Estados Unidos), sin perjuicio de los derechos que la legislación venezolana reconozca a los comercios.</p>
       <h2>10. Contacto</h2>
       <p><a className="underline" href={`mailto:${supportEmail}`}>{supportEmail}</a></p>
     </LegalPage>

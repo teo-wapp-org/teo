@@ -10,10 +10,11 @@ export default async function PrivacidadPage() {
   const supportEmail = pub.support_email ?? DEFAULT_SUPPORT_EMAIL;
 
   return (
-    <LegalPage title="Política de privacidad" updated="20 de noviembre de 2026">
+    <LegalPage title="Política de privacidad" updated="17 de diciembre de 2026">
       <p>
-        En Teo (en adelante, “Teo”, “nosotros”) protegemos los datos personales conforme a la Ley Orgánica de Protección de
-        Datos Personales del Ecuador (LOPDP) y su reglamento. Esta política explica qué datos tratamos, para qué y cuáles son
+        En Teo (en adelante, “Teo”, “nosotros”) protegemos los datos personales de los comercios en Venezuela y de sus
+        clientes, conforme a la Constitución de la República Bolivariana de Venezuela (derecho de habeas data) y a las buenas
+        prácticas internacionales de protección de datos. Esta política explica qué datos tratamos, para qué y cuáles son
         tus derechos.
       </p>
       <h2>1. Roles en el tratamiento</h2>
@@ -37,9 +38,9 @@ export default async function PrivacidadPage() {
       <h2>4. Proveedores (encargados y subencargados)</h2>
       <p>
         Usamos proveedores que tratan datos por nuestra cuenta con garantías adecuadas: Meta (WhatsApp Business Platform),
-        Supabase (base de datos y almacenamiento), Vercel (alojamiento web), Anthropic (modelos de IA) y Google (datos de
-        Google Maps cuando el comercio los importa). Algunos están fuera del Ecuador; las transferencias se realizan conforme a
-        la LOPDP.
+        Supabase (base de datos y almacenamiento), Vercel (alojamiento web), proveedores de modelos de IA (OpenAI, Google o Anthropic, según la configuración) y Google (datos de
+        Google Maps cuando el comercio los importa). Algunos están fuera de Venezuela (principalmente en Estados Unidos); exigimos a cada proveedor
+        garantías de confidencialidad y seguridad equivalentes a las de esta política.
       </p>
       <h2>5. Conservación</h2>
       <p>
@@ -50,8 +51,7 @@ export default async function PrivacidadPage() {
       <p>
         Puedes ejercer tus derechos de acceso, rectificación, actualización, eliminación, oposición, portabilidad y suspensión
         escribiendo a <a className="underline" href={`mailto:${supportEmail}`}>{supportEmail}</a>. Si eres cliente de un
-        comercio, también puedes dirigirte directamente a él. Puedes presentar reclamos ante la Superintendencia de Protección de
-        Datos Personales.
+        comercio, también puedes dirigirte directamente a él. Respondemos las solicitudes en un plazo máximo de 15 días hábiles.
       </p>
       <h2>7. Seguridad</h2>
       <p>

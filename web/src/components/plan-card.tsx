@@ -27,7 +27,7 @@ export function PlanCard({ plan: p, trialDays = 14, preview = false }: { plan: P
         <span className="font-heading text-4xl font-extrabold">${Number.isFinite(p.price_usd_month) ? p.price_usd_month : 0}</span>
         <span className="text-sm text-muted-foreground">/mes</span>
       </p>
-      <p className="mt-1 text-sm font-medium">{(p.teo_messages_month || 0).toLocaleString("es-EC")} mensajes de Teo al mes</p>
+      <p className="mt-1 text-sm font-medium">{(p.teo_messages_month || 0).toLocaleString("es-VE")} mensajes de Teo al mes</p>
       <ul className="mt-6 flex-1 space-y-2 text-sm">
         <Item>{fmtLimit(p.max_users, "usuarios")}</Item>
         <Item>{fmtLimit(p.max_stores, "tiendas")}</Item>

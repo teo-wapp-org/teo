@@ -26,7 +26,7 @@ const optInt = (max: number, label: string) =>
     .trim()
     .optional()
     .transform((v) => (v ? Number(v) : null))
-    .refine((v) => v == null || (Number.isInteger(v) && v >= 0 && v <= max), `${cap(label)}: usa un número entero entre 0 y ${max.toLocaleString("es-EC")}, o déjalo vacío para ilimitado`);
+    .refine((v) => v == null || (Number.isInteger(v) && v >= 0 && v <= max), `${cap(label)}: usa un número entero entre 0 y ${max.toLocaleString("es-VE")}, o déjalo vacío para ilimitado`);
 
 const optText = (max: number) =>
   z

@@ -286,7 +286,7 @@ export function computeQuotaBanner(input: {
     return {
       severity: "warn",
       code: "quota_80",
-      title: `Llevas el ${pct} % de tu cupo mensual de Teo (${used.toLocaleString("es-EC")} / ${limit.toLocaleString("es-EC")})`,
+      title: `Llevas el ${pct} % de tu cupo mensual de Teo (${used.toLocaleString("es-VE")} / ${limit.toLocaleString("es-VE")})`,
       detail: "Cuando llegues al 100 %, Teo pasará a modo copiloto sin cortar tu WhatsApp. Puedes ampliar tu plan o sumar un paquete extra.",
       used,
       limit,
