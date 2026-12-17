@@ -66,9 +66,9 @@ export async function runAgentTurn(
   const ctx = await loadOrgContext(db, orgId);
 
   // #108: Reactivación automática de Teo tras N horas sin mensajes del comercio desde la app
-  let handledBy = conv.handled_by as "teo" | "humano";
+  let convHandledBy = conv.handled_by as "teo" | "humano";
   if (
-    handledBy === "humano" &&
+    convHandledBy === "humano" &&
     conv.human_override_reason === "app_echo" &&
     ctx.settings.app_echo_resume_hours != null &&
     ctx.settings.app_echo_resume_hours > 0 &&
@@ -88,13 +88,13 @@ export async function runAgentTurn(
         event: "app_echo_auto_resume",
         detail: `Teo reactivado automáticamente tras ${ctx.settings.app_echo_resume_hours} h sin mensajes desde la app.`,
       });
-      handledBy = "teo";
+      convHandledBy = "teo";
     }
   }
 
   let skip: SkipReason | null = null;
   if (ctx.org.status === "suspendido") skip = "suspendido";
-  else if (handledBy === "humano") skip = "humano";
+  else if (convHandledBy === "humano") skip = "humano";
   else if (deps.aiEnabled === false) skip = "ia_pausada";
   else if (!ctx.settings.enabled) skip = "desactivado";
   else if (ctx.settings.mode === "copiloto") skip = "copiloto";

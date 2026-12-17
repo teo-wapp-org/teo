@@ -142,9 +142,9 @@ export async function transcribeAudioBytes(input: TranscribeInput): Promise<Tran
   const f = input.fetch ?? fetch;
   const mime = cleanMime(input.mime);
 
-  if (input.provider === "openai") return transcribeWithOpenAI(input.bytes, mime, input.apiKey, f);
+  if (input.provider === "openai") return await transcribeWithOpenAI(input.bytes, mime, input.apiKey, f);
   if (input.provider === "gemini") {
-    return transcribeWithGemini(input.bytes, mime, input.apiKey, input.geminiModel || DEFAULT_GEMINI_TRANSCRIBE_MODEL, f);
+    return await transcribeWithGemini(input.bytes, mime, input.apiKey, input.geminiModel || DEFAULT_GEMINI_TRANSCRIBE_MODEL, f);
   }
   return { ok: false, reason: `unsupported_provider:${input.provider}` };
 }
